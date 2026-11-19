@@ -32,6 +32,14 @@ file(GLOB_RECURSE JDSP_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/jam
 add_library(jamesdsp_lib STATIC ${JDSP_SOURCES} jamesdsp/EELStdOutExtension.c)
 set_target_properties(jamesdsp_lib PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITION_INDEPENDENT_CODE ON)
 target_compile_options(jamesdsp_lib PRIVATE -std=gnu11 -O2 -w)
+# libjamesdsp is old C: newer clang turns a few legacy constructs into hard errors by default
+if (CMAKE_C_COMPILER_ID MATCHES "Clang")
+    target_compile_options(jamesdsp_lib PRIVATE
+        -Wno-error=incompatible-function-pointer-types
+        -Wno-error=implicit-function-declaration
+        -Wno-error=int-conversion
+        -Wno-error=implicit-int)
+endif()
 target_include_directories(jamesdsp_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/jamesdsp/jdsp ${CMAKE_CURRENT_SOURCE_DIR})
 if (NOT ANDROID)

@@ -1,6 +1,9 @@
 #ifndef _EEL_JDSP_HD_H_
 #define _EEL_JDSP_HD_H_
 #include <stdint.h>
+/* Declared up front: a "struct dspsys *" inside a function-pointer member would otherwise
+   create a different, prototype-scoped type (clang 16+ rejects the resulting mismatch). */
+struct dspsys;
 #include "../cpthread.h"
 #include "generalDSP/interpolation.h"
 #include "Effects/eel2/numericSys/libsamplerate/samplerate.h"
