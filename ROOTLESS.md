@@ -16,17 +16,29 @@ O áudio original de cada app é silenciado com um efeito `DynamicsProcessing`
    toque em ⓘ (Status) → "Permitir este app no Shizuku". O app se concede sozinho DUMP,
    microfone e notificações. Sem Shizuku: `adb shell pm grant com.llsl.viper4android android.permission.DUMP`.
    Sem DUMP/Shizuku a captura funciona, mas você ouve o som original junto com o processado.
-3. Ligue o botão principal (ViPER) e/ou o botão de JamesDSP (ícone de ajustes na barra superior)
-   e aceite "gravar/transmitir". O microfone é exigido pelo Android para capturar a reprodução;
+3. Escolha o motor no topo (ViPER | JamesDSP). Cada um tem sua própria tela, botão liga/desliga e
+   presets, e funciona sozinho; se os dois estiverem ligados, rodam em cadeia. Ligue e aceite "gravar/transmitir". O microfone é exigido pelo Android para capturar a reprodução;
    nenhum áudio do microfone é usado.
 
 ## Telas
 - **Status (ⓘ):** motores ligados, ordem da cadeia (James→ViPER ou ViPER→James), estado da captura,
   taxa/buffer, Shizuku, lista de apps processados e dos que bloqueiam a captura, reiniciar captura.
-- **JamesDSP (ajustes):** ganho/limitador, bass boost, equalizador de 15 bandas, compander multibanda,
+- **JamesDSP (aba no topo):** tela própria, como a do ViPER: botão liga/desliga, presets (salvar/carregar/apagar) e status.
+  Efeitos: ganho/limitador, bass boost, equalizador de 15 bandas, compander multibanda,
   alargamento estéreo, crossfeed, reverb, válvula, convolver (IR em WAV), DDC (.vdc),
   EQ gráfico (AutoEQ), Liveprog (scripts EEL2) com console, exportar/importar configurações.
 - ViPER: igual à versão original.
+
+## Usar junto com o app JamesDSP (oficial)
+Dois apps rootless capturando ao mesmo tempo **não se encadeiam sozinhos** (cada um pega o som original e
+toca a sua cópia: som dobrado). Para usar o RootlessJamesDSP oficial junto com o ViPER:
+1. Abra o app JamesDSP e ligue-o (ele captura e silencia os apps originais).
+2. Neste app: ⓘ Status → "Use with the JamesDSP app" → ligue "Process JamesDSP's output".
+3. Ligue o ViPER. Ele passa a processar só a saída do JamesDSP (ordem: JamesDSP → ViPER) e silencia essa saída.
+   Se o JamesDSP não estiver tocando, o ViPER trabalha nos apps originais; o Status mostra o estado.
+Só funciona se o app JamesDSP permitir que sua saída seja capturada; se não permitir, o Status avisa
+("cannot be chained") e o ViPER não consegue ficar depois dele. A ordem ViPER → JamesDSP não é possível
+com o app oficial. Não testado em aparelho.
 
 ## Limitações (do Android, não do app)
 - Apps que proíbem captura (Spotify, Chrome, etc.) não podem ser processados.

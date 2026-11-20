@@ -505,4 +505,13 @@
     <string name="james_liveprog_save">Save</string>
     <string name="james_liveprog_hint">Needs @init and @sample sections</string>
 
+
+    <!-- Using ViPER together with the stand-alone JamesDSP app -->
+    <string name="status_section_chain">Use with the JamesDSP app</string>
+    <string name="status_chain_label">Process JamesDSP\'s output</string>
+    <string name="status_chain_desc">Experimental. Run the stand-alone RootlessJamesDSP app first (JamesDSP, then ViPER): ViPER takes its output instead of the original apps, so the two do not double the sound.</string>
+    <string name="status_chain_package">JamesDSP app package</string>
+    <string name="status_chain_waiting">JamesDSP is not playing right now. ViPER works on the original apps until it starts.</string>
+    <string name="status_chain_active">Chained: ViPER is processing the JamesDSP output.</string>
+    <string name="status_chain_blocked">That app does not allow its output to be captured, so it cannot be chained. Turn this off, or ViPER and JamesDSP will both process the original sound.</string>
 </resources>
