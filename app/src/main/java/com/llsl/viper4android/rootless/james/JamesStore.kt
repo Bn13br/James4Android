@@ -192,6 +192,20 @@ object JamesStore {
         update { it.copy(arbText = text, arbName = name, arbEnabled = true) }
     }
 
+    /** Saves a downloaded GraphicEQ text into the GraphicEQ folder and uses it. */
+    fun saveGraphicEq(
+        name: String,
+        text: String,
+    ) {
+        val ctx = appContext ?: return
+        val clean = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "autoeq" }
+        val fileName = if (clean.contains('.')) clean else "$clean.txt"
+        exec.execute {
+            val ok = runCatching { File(SharedFiles.dir(ctx, SharedFiles.Kind.GRAPHIC_EQ), fileName).writeText(text) }.isSuccess
+            if (ok) selectGraphicEqNow(fileName) else _message.value = "file_unreadable"
+        }
+    }
+
     fun clearGraphicEq() {
         update { it.copy(arbEnabled = false, arbName = "", arbText = "") }
     }

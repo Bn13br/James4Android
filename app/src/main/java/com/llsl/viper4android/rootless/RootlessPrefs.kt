@@ -24,6 +24,23 @@ object RootlessPrefs {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putInt(KEY_LAST_ENGINE, engine) }
     }
 
+    private const val KEY_AUTOEQ_URL = "autoeq_url"
+
+    /** Address of the AutoEQ web service used by the JamesDSP Graphic EQ search. */
+    fun autoEqUrl(context: Context): String =
+        context
+            .getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getString(KEY_AUTOEQ_URL, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: com.llsl.viper4android.rootless.james.AutoEqClient.DEFAULT_URL
+
+    fun setAutoEqUrl(
+        context: Context,
+        url: String,
+    ) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString(KEY_AUTOEQ_URL, url.trim()) }
+    }
+
     fun bufferFrames(context: Context): Int =
         context
             .getSharedPreferences(FILE, Context.MODE_PRIVATE)

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SurroundSound
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Waves
@@ -44,6 +47,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,6 +65,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,12 +73,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.llsl.viper4android.R
+import com.llsl.viper4android.effect.BuiltinPresets
 import com.llsl.viper4android.rootless.PipelineState
+import com.llsl.viper4android.rootless.RootlessPrefs
 import com.llsl.viper4android.rootless.SharedFiles
+import com.llsl.viper4android.rootless.james.AutoEqClient
 import com.llsl.viper4android.rootless.james.ChainOrder
 import com.llsl.viper4android.rootless.james.JamesPresets
 import com.llsl.viper4android.rootless.james.JamesSettings
@@ -91,7 +100,10 @@ import com.llsl.viper4android.ui.theme.master_on_container_light
 import com.llsl.viper4android.ui.theme.master_on_onContainer_dark
 import com.llsl.viper4android.ui.theme.master_on_onContainer_light
 import com.llsl.viper4android.ui.theme.status_active_green
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** Reverb presets libjamesdsp exposes (value passed to the engine, label shown). */
@@ -510,7 +522,25 @@ private fun EqContent(s: JamesSettings) {
             stringResource(R.string.james_filter_iir12),
         )
     val interps = listOf(stringResource(R.string.james_interp_pchip), stringResource(R.string.james_interp_akima))
+    // Same genre presets as the ViPER equalizer (its 15-band layout matches this one).
+    val presets = BuiltinPresets.BUILTIN_EQ_PRESETS
+    val presetNames = presets.map { stringResource(it.nameRes) }
+    val gains = s.eqBands.drop(15)
+    val current =
+        presets.indexOfFirst { p ->
+            val g = p.bands15.split(';').filter { it.isNotBlank() }.map { it.toFloat() }
+            g.size == 15 && g.indices.all { i -> kotlin.math.abs(g[i] - gains[i]) < 0.01f }
+        }
     Column(modifier = Modifier.padding(horizontal = UiDimens.Standard, vertical = UiDimens.Medium)) {
+        LabeledDropdown(
+            label = stringResource(R.string.james_eq_preset),
+            selectedValue = if (current >= 0) presetNames[current] else stringResource(R.string.james_eq_custom),
+            options = presetNames,
+            onOptionSelected = { i, _ ->
+                val g = presets[i].bands15.split(';').filter { it.isNotBlank() }.map { it.toFloat() }
+                JamesStore.update { st -> st.copy(eqEnabled = true, eqBands = st.eqBands.take(15) + g) }
+            },
+        )
         LabeledDropdown(
             label = stringResource(R.string.james_eq_filter),
             selectedValue = filters.getOrElse(s.eqFilterType) { filters.first() },
@@ -662,7 +692,11 @@ private fun GraphicEqContent(
     s: JamesSettings,
     onImport: () -> Unit,
 ) {
+    var showOnline by remember { mutableStateOf(false) }
     Column(modifier = Modifier.padding(horizontal = UiDimens.Standard, vertical = UiDimens.Medium)) {
+        FilledTonalButton(onClick = { showOnline = true }, modifier = Modifier.padding(bottom = UiDimens.Medium)) {
+            Text(stringResource(R.string.autoeq_search_online))
+        }
         SharedFilePicker(
             kind = SharedFiles.Kind.GRAPHIC_EQ,
             current = s.arbName,
@@ -671,6 +705,146 @@ private fun GraphicEqContent(
             onImport = onImport,
         )
     }
+    if (showOnline) {
+        AutoEqDialog(onDismiss = { showOnline = false })
+    }
+}
+
+/** Searches the AutoEQ web service (the same one RootlessJamesDSP uses) and loads a headphone's GraphicEQ. */
+@Composable
+private fun AutoEqDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf(RootlessPrefs.autoEqUrl(context)) }
+    var query by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var results by remember { mutableStateOf<List<AutoEqClient.Entry>?>(null) }
+    var partial by remember { mutableStateOf(false) }
+
+    fun search() {
+        if (query.isBlank() || busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                val r = withContext(Dispatchers.IO) { AutoEqClient.search(url, query) }
+                results = r.entries
+                partial = r.partial
+            } catch (e: Exception) {
+                results = null
+                error = e.message ?: e.javaClass.simpleName
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun pick(entry: AutoEqClient.Entry) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) { AutoEqClient.fetch(url, entry.id) }
+                val label = if (entry.source.isBlank()) entry.name else "${entry.name} (${entry.source})"
+                JamesStore.saveGraphicEq(label, text)
+                onDismiss()
+            } catch (e: Exception) {
+                error = e.message ?: e.javaClass.simpleName
+                busy = false
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.autoeq_search_online)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.autoeq_query_hint)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    trailingIcon = {
+                        IconButton(onClick = { search() }, enabled = query.isNotBlank() && !busy) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.autoeq_search))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = UiDimens.Medium))
+                }
+                error?.let {
+                    Text(
+                        stringResource(R.string.autoeq_error, it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = UiDimens.Medium),
+                    )
+                }
+                results?.let { list ->
+                    if (list.isEmpty()) {
+                        Text(
+                            stringResource(R.string.autoeq_no_results),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = UiDimens.Medium),
+                        )
+                    } else {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .padding(top = UiDimens.Medium)
+                                    .heightIn(max = UiDimens.DialogListMaxHeight)
+                                    .verticalScroll(rememberScrollState()),
+                        ) {
+                            list.forEach { entry ->
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable { pick(entry) }
+                                            .padding(vertical = UiDimens.Medium),
+                                ) {
+                                    Text(entry.name, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        entry.source,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (partial) {
+                                Text(
+                                    stringResource(R.string.autoeq_partial),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(vertical = UiDimens.Medium),
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = {
+                        url = it
+                        RootlessPrefs.setAutoEqUrl(context, it)
+                    },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.autoeq_url)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = UiDimens.Standard),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        },
+    )
 }
 
 /** Lists the files of one shared folder (the DDC and Kernel folders are the same ones ViPER uses). */

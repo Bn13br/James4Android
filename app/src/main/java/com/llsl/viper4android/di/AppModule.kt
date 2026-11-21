@@ -68,6 +68,12 @@ object AppModule {
                                 if (eqDao.countBuiltins() == 0) {
                                     seedEqPresets(eqDao)
                                 }
+                                // Built-in presets added in later versions: insert them once on existing installs.
+                                val seedPrefs = context.getSharedPreferences("seed_state", Context.MODE_PRIVATE)
+                                if (seedPrefs.getInt("eq_presets_version", 0) < 2) {
+                                    seedEqPresets(eqDao, onlyKeys = BuiltinPresets.ADDED_EQ_PRESET_KEYS)
+                                    seedPrefs.edit().putInt("eq_presets_version", 2).apply()
+                                }
                                 val dsDao = viperDb.dsPresetDao()
                                 if (dsDao.countBuiltins() == 0) {
                                     seedDsPresets(dsDao)
@@ -79,9 +85,13 @@ object AppModule {
         return viperDb
     }
 
-    private suspend fun seedEqPresets(dao: EqPresetDao) {
+    private suspend fun seedEqPresets(
+        dao: EqPresetDao,
+        onlyKeys: Set<String>? = null,
+    ) {
         val presets = mutableListOf<EqPreset>()
         for (builtin in BuiltinPresets.BUILTIN_EQ_PRESETS) {
+            if (onlyKeys != null && builtin.key !in onlyKeys) continue
             val bandsByCount =
                 mapOf(
                     10 to builtin.bands10,
