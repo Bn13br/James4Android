@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ViPER4Android</string>
+    <string name="app_name">James4Android</string>
     <string name="notification_channel_name">Audio Processing</string>
-    <string name="notification_channel_description">Shows when ViPER4Android is processing audio</string>
-    <string name="notification_title">ViPER4Android</string>
+    <string name="notification_channel_description">Shows when James4Android is processing audio</string>
+    <string name="notification_title">James4Android</string>
     <string name="notification_text">Audio processing active</string>
     <string name="rootless_notification_text">Rootless processing active</string>
     <string name="rootless_prompt_text">Tap to start rootless audio processing</string>
@@ -506,12 +506,12 @@
     <string name="james_liveprog_hint">Needs @init and @sample sections</string>
 
 
-    <!-- Using ViPER together with the stand-alone JamesDSP app -->
-    <string name="status_section_chain">Use with the JamesDSP app</string>
-    <string name="status_chain_label">Process JamesDSP\'s output</string>
-    <string name="status_chain_desc">Experimental. Run the stand-alone RootlessJamesDSP app first (JamesDSP, then ViPER): ViPER takes its output instead of the original apps, so the two do not double the sound.</string>
-    <string name="status_chain_package">JamesDSP app package</string>
-    <string name="status_chain_waiting">JamesDSP is not playing right now. ViPER works on the original apps until it starts.</string>
-    <string name="status_chain_active">Chained: ViPER is processing the JamesDSP output.</string>
-    <string name="status_chain_blocked">That app does not allow its output to be captured, so it cannot be chained. Turn this off, or ViPER and JamesDSP will both process the original sound.</string>
+    <!-- JamesDSP screen (effect list, shared folders) -->
+    <string name="james_effects_section">Effects</string>
+    <string name="james_status_line">%1$d Hz · buffer %2$d frames. Tap for details.</string>
+    <string name="james_folder_hint">Folder shared with ViPER: %1$s</string>
+    <string name="james_import_from_storage">Import from storage</string>
+    <string name="james_folder_empty">No files yet. Import one, or copy it into the folder with a file manager.</string>
+    <string name="james_file_delete_title">Delete file</string>
+    <string name="james_file_delete_desc">Delete %1$s? ViPER uses the same folder, so it disappears there too.</string>
 </resources>

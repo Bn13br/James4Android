@@ -2,6 +2,7 @@ package com.llsl.viper4android.rootless
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -59,6 +60,15 @@ class ProjectionRequestActivity : ComponentActivity() {
 
     private fun askProjection() {
         val mpm = getSystemService<MediaProjectionManager>()!!
-        projection.launch(mpm.createScreenCaptureIntent())
+        // Android 14+ otherwise offers "share one app / entire screen". Audio capture does not care about
+        // the screen, so ask for the default display: no choice to make, just confirm (as RootlessJamesDSP does).
+        // With Shizuku ready the PROJECT_MEDIA app-op is already allowed and the system may skip even that.
+        val intent =
+            if (Build.VERSION.SDK_INT >= 34) {
+                mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            } else {
+                mpm.createScreenCaptureIntent()
+            }
+        projection.launch(intent)
     }
 }

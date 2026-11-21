@@ -18,14 +18,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,7 +45,6 @@ import com.llsl.viper4android.ui.components.DialogCard
 import com.llsl.viper4android.ui.components.DialogSectionLabel
 import com.llsl.viper4android.ui.components.InfoRow
 import com.llsl.viper4android.ui.components.LabeledDropdown
-import com.llsl.viper4android.ui.components.LabeledSwitch
 import com.llsl.viper4android.ui.components.RowDivider
 import com.llsl.viper4android.ui.components.UiDimens
 import kotlinx.coroutines.delay
@@ -128,10 +125,6 @@ fun RootlessStatusDialog(
                     )
                 }
                 OrderPicker(james.order) { order -> JamesStore.update { it.copy(order = order) } }
-
-                // ---- use together with the stand-alone JamesDSP app ---------------------------------
-                DialogSectionLabel(label = stringResource(R.string.status_section_chain))
-                ChainSection(context, capture.chainState)
 
                 // ---- capture ---------------------------------------------------------------
                 DialogSectionLabel(label = stringResource(R.string.status_section_capture))
@@ -225,56 +218,6 @@ fun RootlessStatusDialog(
         },
         confirmButton = {},
     )
-}
-
-@Composable
-private fun ChainSection(
-    context: Context,
-    state: Int,
-) {
-    var enabled by remember { mutableStateOf(RootlessPrefs.chainEnabled(context)) }
-    var pkg by remember { mutableStateOf(RootlessPrefs.chainPackage(context)) }
-    DialogCard {
-        LabeledSwitch(
-            label = stringResource(R.string.status_chain_label),
-            subtitle = stringResource(R.string.status_chain_desc),
-            checked = enabled,
-            onCheckedChange = {
-                enabled = it
-                RootlessPrefs.setChainEnabled(context, it)
-            },
-        )
-        if (enabled) {
-            OutlinedTextField(
-                value = pkg,
-                onValueChange = {
-                    pkg = it
-                    RootlessPrefs.setChainPackage(context, it)
-                },
-                singleLine = true,
-                label = { Text(stringResource(R.string.status_chain_package)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = UiDimens.Medium),
-            )
-            Text(
-                text =
-                    stringResource(
-                        when (state) {
-                            PipelineState.CHAIN_ACTIVE -> R.string.status_chain_active
-                            PipelineState.CHAIN_BLOCKED -> R.string.status_chain_blocked
-                            else -> R.string.status_chain_waiting
-                        },
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color =
-                    if (state == PipelineState.CHAIN_BLOCKED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                modifier = Modifier.padding(UiDimens.Medium),
-            )
-        }
-    }
 }
 
 @Composable

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ViPER4Android"
+rootProject.name = "James4Android"
 include(":app")

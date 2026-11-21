@@ -1,216 +1,93 @@
-# ViPER4Android
+# James4Android
 
-Material Design 3 UI for ViPER4Android FX. Full feature set of the ViPER4Android DSP engine with a modern interface.
+Equalização de áudio de todo o sistema **sem root** para Android, juntando dois motores num só app:
 
-## Features
+- **JamesDSP**: o motor de [RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP) (libjamesdsp), com a mesma lista de efeitos.
+- **ViPER4Android FX**: a interface Material 3 do projeto [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) e o motor ViPERFX ([ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE)).
 
-### Audio Effects
+Cada motor tem a **sua própria tela**, o seu botão liga/desliga e os seus presets, e funciona sozinho. Com os dois ligados, o
+áudio passa pelos dois em cadeia (a ordem é escolhida no app).
 
-- Output Volume / Channel Pan / Limiter
-- Playback Gain Control (AGC)
-- LUFS Targeting
-- Multiband Compressor (5-band)
-- FET Compressor
+> Status do projeto: o código nativo (ViPER, JamesDSP e a cadeia) é testado no PC; o app Android compila no GitHub Actions.
+> O comportamento no celular ainda depende de teste real.
 
-- ViPER Bass (Natural / Pure Bass+ / Subwoofer)
-- ViPER Bass Mono (original v0.5.0 algorithm)
-- Psychoacoustic Bass Enhancement
-- ViPER Clarity (Natural / OZone+ / XHiFi)
-- Tube Simulator
-- AnalogX
+## Como funciona
 
-- ViPER-DDC (Digital Device Correction)
-- Spectrum Extension (VSE)
-- IIR Equalizer (10 / 15 / 25 / 31 bands)
-- Dynamic EQ (up to 10 bands, per-band threshold/attack/release)
-
-- Convolver (IRS impulse response loading)
-- Field Surround (Colorful Music)
-- Differential Surround
-- Stereo Imager (3-band width control)
-- Headphone Surround+ (VHE)
-- Reverberation
-- Dynamic System (headphone virtualization)
-
-- Auditory System Protection (Cure crossfeed)
-- Speaker Optimization (speaker-only)
-
----
-
-### App Features
-
-- Material Design 3 with dynamic theming
-- AIDL and legacy (non-AIDL) HAL support
-- Per-device profile management and auto switching
-- Preset import / export
-- Global mode and per-app mode
-- In-app log viewer (tap `Driver Version` 7 times in Settings)
-- Audio effects documentation (long press each effect)
-- In-app update checker (press app version in Settings)
-
-## Installation
-
-1. Download the latest APK from the [Releases](https://github.com/likelikeslike/ViPER4Android/releases)
-2. Install the APK
-3. Flash the Magisk module from [ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE) (or the AIDL variant)
-4. Reboot
-5. Open the app and tune the settings.
-6. Enjoy
-
-## Q&A
-
-- **What is Global Mode?**
-
-    > Creates a single AudioEffect on session ID 0 (the global mix). The Android audio framework
-    > routes all audio through session 0, so one effect instance processes everything. This is the
-    > simplest and most compatible mode.
-
-- **What is Per-App Mode?**
-
-    > Creates a separate AudioEffect for each audio player's session ID. The DSP processes each
-    > app's audio independently. Requires **either root or installation as a privileged system app**
-    > (see below).
-
-- **Why does Per-App Mode require root (or a system-app install)?**
-
-    > On modern Android (API 34+ / Android 14+), the framework no longer broadcasts
-    > `OPEN_AUDIO_EFFECT_CONTROL_SESSION`, and `AudioManager.getActivePlaybackConfigurations()`
-    > returns anonymized session IDs (`sessionId:0, u/pid:-1/-1`) to ordinary apps. The app uses
-    > `AudioPlaybackCallback` to detect playback state changes, then needs a privileged path to
-    > recover the real session ID. Two paths are supported:
-    >
-    > - **Root (default):** the real session ID is read via `su -c "dumpsys audio"`.
-    > - **Privileged system app (no root):** if the app is installed under `/system/priv-app`
-    >   and granted the `MODIFY_AUDIO_ROUTING` permission, the framework returns the real
-    >   (non-anonymized) `sessionId`/`clientUid` directly from `getActivePlaybackConfigurations()`,
-    >   so no root and no `dumpsys` shell-out is needed. The app auto-detects this at runtime
-    >   (the permission grant is the trigger) and prefers it over the root path.
-
-- **How do I install as a privileged system app (per-app mode without root)?**
-
-    > Place the APK in `/system/priv-app/ViPER4Android/` and add a privileged-permission
-    > allowlist so the OS grants `MODIFY_AUDIO_ROUTING`:
-    >
-    > ```xml
-    > <!-- /system/etc/permissions/privapp-permissions-viper4android.xml -->
-    > <?xml version="1.0" encoding="utf-8"?>
-    > <permissions>
-    >     <privapp-permissions package="com.llsl.viper4android">
-    >         <permission name="android.permission.MODIFY_AUDIO_ROUTING"/>
-    >     </privapp-permissions>
-    > </permissions>
-    > ```
-    >
-    > This is done for you when the app ships inside a ROM or a Magisk module that mounts it
-    > systemlessly. Without the allowlist entry the permission is silently **denied**
-    > (with `ro.control_privapp_permissions=enforce`, the default), and the app falls back to the
-    > root path. No platform signature is required, priv-app placement satisfies the `privileged`
-    > half of the `signature|privileged` protection level.
-    >
-    > Note that you may need allow the following SElinux rules for the app (as system app) to work:
-    >
-    > ```sh
-    > allow priv_app servicemanager service_manager list
-    > allow priv_app viper_control_service service_manager find
-    > allow priv_app default_android_service service_manager find
-    > allow priv_app hal_audio_default binder { call transfer }
-    > ```
-
-- **What is Per-Device Profile?**
-
-    > Each audio device (e.g., "Galaxy Buds Pro", "Airpods", "Speaker") keeps its own saved effect
-    > settings, loaded automatically on connect and saved when the app goes to the background. See [Per-Device Profiles](#per-device-profiles) for details.
-
-- **What is AIDL Mode?**
-    > Android 14+ introduced a new Audio HAL interface based on AIDL (Android Interface Definition Language),
-    > replacing the legacy HIDL interface. The App automatically check which HAL your device using.
-
-## Presets
-
-Presets are stored in the **v2 grouped-JSON format** (`schemaVersion: 2.1`):
-
-> v2.1 stores the raw semantic values that send to the DSP
-
-```json
-{
-  "schemaVersion": 2.1,
-  "name": "My Preset",
-  "equalizer": { "enable": true, "bandCount": 10, "bands": [3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0], "presetId": null },
-  "dynamicEq": { "enable": false, "bandCount": 4, "freqs": [...], "gains": [...] },
-  "ddc": { "enable": false, "device": "" }
-}
+```
+apps ──(captura de reprodução, MediaProjection)──> AudioRecord
+     ──> [JamesDSP e/ou ViPERDSP, na ordem escolhida] ──> AudioTrack
 ```
 
-### Migrating v1 / legacy presets to v2 and v2.1
+O som original de cada app é silenciado com um efeito `DynamicsProcessing` (ganho -200 dB) na sessão dele; a captura
+já pegou o som antes disso. A saída do James4Android não pode ser capturada de novo, então não há laço de realimentação.
+É o mesmo princípio do RootlessJamesDSP.
 
-v2 is **not** compatible with the old flat v1 JSON or the legacy ViPER4Android XML presets. Two migration paths are available:
+## Primeiro uso
 
-1. **In-app export (recommended).** In the last v1 app release (1.5.5), use **Export preset as v2** to produce a `.v2.json` file, then import it in v2.
-2. **Command-line tool.** For v1 JSON or legacy XML presets, use [`tools/convert_preset.py`](tools/convert_preset.py) (Python 3.11+):
+1. Instale o APK e abra o app.
+2. **Permissões com Shizuku (recomendado):** abra o Shizuku e inicie o serviço. No James4Android, toque em ⓘ (Status) →
+   *Permitir este app no Shizuku*. O app se concede sozinho DUMP (ler as sessões de áudio), microfone e notificações, e
+   também libera a captura sem pedir a escolha de tela. Sem Shizuku, use um computador:
+   `adb shell pm grant com.llsl.viper4android android.permission.DUMP`.
+   Sem DUMP/Shizuku a captura funciona, mas você ouve o som original junto com o processado.
+3. Escolha o motor no topo (**ViPER | JamesDSP**) e toque no botão de ligar. O Android pede uma confirmação de gravação:
+   o app pede a tela padrão, então **não há** a escolha "compartilhar um app / tela inteira"; é só confirmar. O microfone é
+   exigido pelo Android para capturar a reprodução, e nenhum áudio do microfone é usado.
 
-    ```bash
-    # v1 flat JSON  ->  v2.1
-    python3 tools/convert_preset.py preset.json --to 2.1 -o preset.v2.json
-    # legacy ViPER4Android XML  ->  v2.1
-    python3 tools/convert_preset.py preset.xml --to 2.1 -o preset.v2.json
-    # v2 -> v2.1
-    python3 tools/convert_preset.py preset.v2.json -o preset.v2_1.json
-    ```
+## Telas
 
-The input format (v1 JSON vs. XML) and, for v1 JSON, the headphone/speaker namespace are auto-detected.
-Missing fields are filled with the app defaults. Import the resulting `.v2.1.json` in the app.
+- **ViPER**: igual ao ViPER4Android original (volume, compressores, graves, clareza, DDC, equalizador IIR, dynamic EQ,
+  convolver, surround, reverb e outros), com presets e perfis por dispositivo.
+- **JamesDSP**: cartões de efeitos que abrem uma tela de detalhe com o liga/desliga de cada um, como no RootlessJamesDSP:
+  controle de saída (ganho e limitador), reforço de graves, equalizador de 15 bandas, compander multibanda, reverb,
+  alargamento estéreo, crossfeed, válvula, convolver, DDC, EQ gráfico (AutoEQ) e programação ao vivo (scripts EEL2, com console).
+  Presets nomeados (salvar, carregar, apagar) e exportar/importar todos os ajustes em JSON.
+- **Status (ⓘ)**: motores ligados, ordem da cadeia (JamesDSP→ViPER ou ViPER→JamesDSP), estado da captura, taxa e buffer,
+  Shizuku, lista dos apps processados e dos que bloqueiam a captura, e reiniciar a captura.
 
-> [!NOTE]
-> v2 no longer stores separate headphone and speaker copies inside a preset. A preset now holds a
-> single unified effect state and is applied to a device through the per-device profile system.
+## Pastas compartilhadas
 
-## Per-Device Profiles
+Os arquivos do usuário ficam em `Android/data/com.llsl.viper4android/files/` e **valem para os dois motores**:
 
-Each audio output device keeps its **own** full effect profile. When you switch outputs, the app
-automatically loads the incoming device's profile, so your speaker, wired earphones, and each pair
-of Bluetooth buds all remember their own tuning.
+| Pasta       | Conteúdo                                   | Usada por                              |
+|-------------|--------------------------------------------|----------------------------------------|
+| `DDC`       | arquivos `.vdc` (correção de fone)         | DDC do ViPER e DDC do JamesDSP         |
+| `Kernel`    | respostas ao impulso `.wav` / `.irs`       | convolver do ViPER e do JamesDSP       |
+| `GraphicEQ` | textos `GraphicEQ:` do AutoEQ              | EQ gráfico do JamesDSP                 |
+| `Liveprog`  | scripts `.eel`                             | programação ao vivo do JamesDSP        |
 
-### How a device is identified
+Importar um arquivo em qualquer um dos motores (mantém o nome original) o deixa disponível no outro; também dá para copiar
+arquivos para essas pastas com um gerenciador de arquivos, e eles aparecem sozinhos na lista. Apagar um arquivo o apaga para os dois.
+O convolver do JamesDSP só lê WAV (PCM 8/16/24/32 bits ou float).
 
-The active output is detected from the Android audio routing API, and each device gets a stable `deviceId`:
+## Limitações (do Android, não do app)
 
-- **Speaker** → `speaker`
-- **Wired headphone / headset** → `wired_headphone`
-- **Bluetooth** (A2DP / BLE / hearing aid) → the device's **MAC address** (falls back to `bt_<id>` if unavailable)
-- **USB DAC / headset** → the USB device **address** (falls back to `usb_<id>`)
+- Apps que proíbem a captura (Spotify, Chrome etc.) não podem ser processados.
+- Latência próxima do tamanho do buffer (padrão 2048 quadros ≈ 43 ms; ajustável em Status). Com os dois motores ligados, o uso de CPU soma.
+- A projeção de mídia precisa ser autorizada de novo se o sistema ou você a encerrar.
+- Dois apps de áudio sem root rodando ao mesmo tempo (por exemplo o RootlessJamesDSP oficial junto com este) não se
+  encadeiam: cada um captura o som original e toca a sua cópia. Por isso os dois motores estão no mesmo app.
+- Outros apps que usam `DynamicsProcessing` (como o Wavelet) conflitam com o silenciamento dos originais.
 
-Because Bluetooth and USB devices are keyed by their hardware address, two different pairs of buds
-are stored separately, and reconnecting the same device restores exactly its profile. The display
-name comes from the device's reported product name (e.g. "Galaxy Buds Pro"), with a type-based fallback ("Bluetooth A2DP", "USB Audio", ...).
+## Compilar
 
-### When profiles are saved and loaded
+Requisitos do projeto principal: AGP 9.4 / Gradle 9.7 / Kotlin 2.4 / JDK 21 / compileSdk 37 / NDK 28.2 / CMake 3.22 (somente arm64-v8a).
 
-- **On output switch**: the app detects the new active device, **loads** its profile.
-- **On app background** (home button, app switch / `ON_STOP`) and **on shutdown**: the current settings are saved to the active device's profile.
-- **First time a device is seen**: a profile is created automatically from the current settings.
+- **GitHub Actions**: o workflow `Build James4Android APK` gera o APK de debug como artefato.
+- **No PC**: `./gradlew assembleDebug`.
+- **No celular (Code on the Go / AndroidIDE)**: use uma versão com ferramentas mais antigas, se o ambiente não aguentar estas
+  (AGP 8.9 / Gradle 8.11 / Kotlin 2.2 / JDK 17 / compileSdk 36).
 
-### Managing profiles
+Teste dos motores no PC (ViPER, JamesDSP e a cadeia), sem Android:
 
-Open the **Devices dialog** to manage saved profiles. There you can **save** the current settings to
-a device, **load** a device's profile into the current settings, **rename** a device, or **delete** a
-profile. Deleting a profile removes its saved settings, the device gets a fresh profile the next time it connects.
+```
+cmake -S app/src/main/cpp -B /tmp/vt -DVIPER_HOST_TEST=ON && cmake --build /tmp/vt && /tmp/vt/viper_host_test
+```
 
-## Root Access
+## Créditos e licença
 
-This app may require root access for:
+- ViPER4Android FX, interface e organização do projeto: [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) e [ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE).
+- libjamesdsp e o método sem root: [timschneeb/RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP).
+- Integração do Shizuku: [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku).
 
-- **Per-App Mode**: Retrieving real audio session IDs via `dumpsys` (not needed when installed as a privileged system app, see Per-App Mode in the Q&A)
-- **Debug log viewer**: Reading `logcat` for driver diagnostics
-
-Please make sure the source of any modified APK is trustworthy to avoid any security risks.
-
-## Contributing
-
-Contributions are welcome. Open an issue or submit a pull request.
-
-### Localization
-
-To help with translations, follow the [template guide](app/res-template/values-template/strings.xml).
-
-- RU: [@maurerdv](https://github.com/maurerdv)
-- ZH-CN: [@Arissekai](https://github.com/Arissekai)
+O projeto mistura código GPL-3 e, portanto, também é distribuído sob a **GPL-3** (veja `LICENSE`).

@@ -70,6 +70,11 @@ object ShizukuHelper {
                 number { Shizuku.checkSelfPermission() } != PackageManager.PERMISSION_GRANTED -> Status.NEEDS_PERMISSION
                 else -> Status.READY
             }
+        // Allow screen/audio capture without the system dialog where Android honours the app-op.
+        if (_status.value == Status.READY && !projectMediaTried) {
+            projectMediaTried = true
+            Thread { allowProjectMedia(ctx) }.start()
+        }
         // First time Shizuku is usable: grant what is missing without making the user press anything.
         if (_status.value == Status.READY && !autoGrantTried &&
             ctx.checkSelfPermission(Manifest.permission.DUMP) != PackageManager.PERMISSION_GRANTED
@@ -80,6 +85,15 @@ object ShizukuHelper {
     }
 
     val ready: Boolean get() = _status.value == Status.READY
+
+    @Volatile private var projectMediaTried = false
+
+    /** `appops set <pkg> PROJECT_MEDIA allow`: lets the app start a MediaProjection without asking again. */
+    fun allowProjectMedia(context: Context) {
+        if (!ready) return
+        exec("appops", "set", "--user", "0", context.packageName, "PROJECT_MEDIA", "allow")
+        FileLogger.i("Shizuku", "PROJECT_MEDIA app-op allowed")
+    }
 
     /** Asks Shizuku for permission (shows Shizuku's own dialog). */
     fun requestPermission() {
@@ -123,6 +137,7 @@ object ShizukuHelper {
                 0 -> "failed"
                 else -> "partial"
             }
+        allowProjectMedia(context)
         FileLogger.i("Shizuku", "grantPermissions: $ok/${wanted.size} (${_lastResult.value})")
         return ok == wanted.size
     }

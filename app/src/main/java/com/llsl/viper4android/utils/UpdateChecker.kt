@@ -46,8 +46,8 @@ class UpdateChecker
     ) {
         companion object {
             private const val TAG = "UpdateChecker"
-            private const val OWNER = "likelikeslike"
-            private const val REPO = "ViPER4Android"
+            private const val OWNER = "Bn13br"
+            private const val REPO = "viper-rootless"
             private const val LATEST_RELEASE_URL =
                 "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
         }

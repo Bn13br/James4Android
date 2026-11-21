@@ -63,20 +63,7 @@ object PipelineState {
         /** false = no android.permission.DUMP, so originals cannot be silenced. */
         val dumpAvailable: Boolean = true,
         val sessions: List<SessionRow> = emptyList(),
-        /** See the CHAIN_* constants. */
-        val chainState: Int = CHAIN_OFF,
     )
-
-    const val CHAIN_OFF = 0
-
-    /** Chain mode is on but the other app is not playing, so ViPER works on the original apps for now. */
-    const val CHAIN_WAITING = 1
-
-    /** ViPER is processing only the other app's output. */
-    const val CHAIN_ACTIVE = 2
-
-    /** The other app does not allow its output to be captured, so it cannot be chained. */
-    const val CHAIN_BLOCKED = 3
 
     private val _capture = MutableStateFlow(CaptureInfo())
     val capture: StateFlow<CaptureInfo> = _capture

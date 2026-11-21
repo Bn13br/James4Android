@@ -1,4 +1,4 @@
-# ViPER4Android APK Build System
+# James4Android APK Build System
 
 GRADLE  := ./gradlew
 OUT_DIR := app/build/outputs/apk

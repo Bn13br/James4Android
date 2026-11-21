@@ -77,9 +77,6 @@ class RootlessCaptureService : LifecycleService() {
 
     @Volatile private var excludedUids: Set<Int> = setOf(Process.myUid())
 
-    /** UID of the app whose output we process instead of the original apps (chain mode), or -1. */
-    @Volatile private var chainUid: Int = -1
-
     override fun onStartCommand(
         intent: Intent?,
         flags: Int,
@@ -206,36 +203,10 @@ class RootlessCaptureService : LifecycleService() {
             recreateRecorder = true // exclusions are baked into the AudioRecord
         }
 
-        // Chain mode: process the output of another audio app (the stand-alone JamesDSP) rather than the
-        // original apps. That app silences the originals itself; we only silence its output.
-        var chainState = PipelineState.CHAIN_OFF
-        var newChainUid = -1
-        if (RootlessPrefs.chainEnabled(this)) {
-            val chainPkg = RootlessPrefs.chainPackage(this)
-            val upstream = dump.sessions.firstOrNull { it.packageName == chainPkg && isCapturedUsage(it.usage) }
-            chainState =
-                when {
-                    upstream == null -> PipelineState.CHAIN_WAITING
-                    dump.captureAllowed[chainPkg] == false -> PipelineState.CHAIN_BLOCKED
-                    else -> {
-                        newChainUid = upstream.uid
-                        PipelineState.CHAIN_ACTIVE
-                    }
-                }
-        }
-        if (newChainUid != chainUid) {
-            FileLogger.i("Capture", "Chain UID changed: $chainUid -> $newChainUid")
-            chainUid = newChainUid
-            recreateRecorder = true // the capture target is baked into the AudioRecord
-        }
-
         val toMute =
             dump.sessions
-                .filter {
-                    isCapturedUsage(it.usage) &&
-                        it.packageName !in NEVER_MUTE &&
-                        if (newChainUid != -1) it.uid == newChainUid else it.uid !in newExcluded
-                }.map { it.sid }
+                .filter { isCapturedUsage(it.usage) && it.uid !in newExcluded && it.packageName !in NEVER_MUTE }
+                .map { it.sid }
                 .toSet()
         toMute.forEach { muter.mute(it) }
         muter.retain(toMute)
@@ -252,7 +223,7 @@ class RootlessCaptureService : LifecycleService() {
                         excluded = it.uid in newExcluded,
                     )
                 }.distinctBy { it.packageName }
-        PipelineState.updateCapture { it.copy(dumpAvailable = true, sessions = rows, chainState = chainState) }
+        PipelineState.updateCapture { it.copy(dumpAvailable = true, sessions = rows) }
     }
 
     // ---- capture / process / playback loop ----------------------------------------------
@@ -373,15 +344,8 @@ class RootlessCaptureService : LifecycleService() {
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME)
                 .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-        val upstream = chainUid
-        if (upstream != -1) {
-            // addMatchingUid and excludeUid cannot be mixed.
-            cfg.addMatchingUid(upstream)
-            FileLogger.d("Capture", "AudioRecord capturing only UID $upstream (chain mode)")
-        } else {
-            excludedUids.forEach { cfg.excludeUid(it) }
-            FileLogger.d("Capture", "AudioRecord excluded UIDs: $excludedUids")
-        }
+        excludedUids.forEach { cfg.excludeUid(it) }
+        FileLogger.d("Capture", "AudioRecord excluded UIDs: $excludedUids")
         return AudioRecord
             .Builder()
             .setAudioFormat(format)

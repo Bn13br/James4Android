@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ViPER4Android</string>
+    <string name="app_name">James4Android</string>
     <string name="notification_channel_name">音频处理</string>
-    <string name="notification_channel_description">当 ViPER4Android 正在处理音频时显示</string>
-    <string name="notification_title">ViPER4Android</string>
+    <string name="notification_channel_description">当 James4Android 正在处理音频时显示</string>
+    <string name="notification_title">James4Android</string>
     <string name="notification_text">音频处理已激活</string>
     <string name="notification_bulk_op_channel_name">批量操作</string>
     <string name="notification_bulk_op_channel_description">批量操作进度</string>

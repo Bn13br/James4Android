@@ -25,13 +25,11 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SpeakerGroup
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,7 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.llsl.viper4android.R
 import com.llsl.viper4android.effect.EffectState
 import com.llsl.viper4android.rootless.ShizukuHelper
-import com.llsl.viper4android.rootless.james.JamesStore
+import com.llsl.viper4android.ui.components.Engine
+import com.llsl.viper4android.ui.components.EngineSwitcher
 import com.llsl.viper4android.ui.components.UiDimens
 import com.llsl.viper4android.ui.screens.debug.DebugLogDialog
 import com.llsl.viper4android.ui.screens.device.DeviceDialog
@@ -64,7 +63,6 @@ import com.llsl.viper4android.ui.screens.preset.PresetDialog
 import com.llsl.viper4android.ui.screens.settings.ExcludedAppsDialog
 import com.llsl.viper4android.ui.screens.settings.SettingsDialog
 import com.llsl.viper4android.ui.screens.settings.UpdateDialog
-import com.llsl.viper4android.ui.screens.james.JamesDialog
 import com.llsl.viper4android.ui.screens.status.RootlessStatusDialog
 import com.llsl.viper4android.ui.theme.master_on_container_dark
 import com.llsl.viper4android.ui.theme.master_on_container_light
@@ -74,24 +72,29 @@ import com.llsl.viper4android.ui.theme.status_active_green
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
+fun MainScreen(
+    onSelectEngine: (Engine) -> Unit = {},
+    viewModel: MainViewModel = hiltViewModel(),
+) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.saveSettingsOnBackground()
     }
+
+    // The DDC and Kernel folders are shared with JamesDSP and can also change from a file manager.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshFileLists() }
+    LaunchedEffect(Unit) { viewModel.refreshFileLists() }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val presets by viewModel.presetList.collectAsStateWithLifecycle()
     val deviceSettings by viewModel.deviceSettingsList.collectAsStateWithLifecycle()
     val autoStart by viewModel.autoStartEnabled.collectAsStateWithLifecycle()
     val shizukuStatus by ShizukuHelper.status.collectAsStateWithLifecycle()
-    val jamesSettings by JamesStore.settings.collectAsStateWithLifecycle()
     val debugMode by viewModel.debugModeEnabled.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val excludedApps by viewModel.excludedApps.collectAsStateWithLifecycle()
 
     var showPresetDialog by remember { mutableStateOf(false) }
     var showStatusDialog by remember { mutableStateOf(false) }
-    var showJamesDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDebugLog by remember { mutableStateOf(false) }
     var showDeviceDialog by remember { mutableStateOf(false) }
@@ -147,10 +150,6 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
             viperOn = state.masterEnable,
             onDismiss = { showStatusDialog = false },
         )
-    }
-
-    if (showJamesDialog) {
-        JamesDialog(onDismiss = { showJamesDialog = false })
     }
 
     if (showDebugLog) {
@@ -282,7 +281,7 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.app_name))
+                        EngineSwitcher(selected = Engine.VIPER, onSelect = onSelectEngine)
                         val deviceName = state.activeDeviceName
                         if (deviceName.isNotEmpty()) {
                             val dotColor =
@@ -324,13 +323,6 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
                         Icon(
                             Icons.Filled.SpeakerGroup,
                             contentDescription = stringResource(R.string.menu_devices),
-                        )
-                    }
-                    IconButton(onClick = { showJamesDialog = true }) {
-                        Icon(
-                            Icons.Default.Tune,
-                            tint = if (jamesSettings.enabled) status_active_green else LocalContentColor.current,
-                            contentDescription = stringResource(R.string.menu_james),
                         )
                     }
                     IconButton(onClick = { showStatusDialog = true }) {

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.edit
 import com.llsl.viper4android.rootless.PipelineState
 import com.llsl.viper4android.rootless.RootlessController
+import com.llsl.viper4android.rootless.SharedFiles
 import com.llsl.viper4android.utils.FileLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,13 +72,19 @@ object JamesStore {
         _settings.value = loaded
         publishPipeline(loaded)
         ready = true
-        exec.execute { applyAll(loaded, force = true) }
+        exec.execute {
+            SharedFiles.ensureAll(app)
+            reloadFileBackedText()
+            applyAll(_settings.value, force = true)
+        }
     }
 
     /** Re-sends every setting to the engine (call after the engine's sample rate changed). */
     fun reapplyAll() {
-        val s = _settings.value
-        exec.execute { applyAll(s, force = true) }
+        exec.execute {
+            reloadFileBackedText()
+            applyAll(_settings.value, force = true)
+        }
     }
 
     @Synchronized
@@ -98,54 +105,60 @@ object JamesStore {
         PipelineState.order = s.order
     }
 
-    // ---- imports ------------------------------------------------------------------------
+    // ---- files (DDC and Kernel folders are shared with ViPER) ----------------------------
 
-    private fun dir(ctx: Context) = File(ctx.filesDir, "james").apply { mkdirs() }
+    private fun kernelFile(ctx: Context, name: String) = SharedFiles.file(ctx, SharedFiles.Kind.KERNEL, name)
 
-    private fun irFile(ctx: Context) = File(dir(ctx), "impulse.wav")
-
-    fun importConvolver(
-        uri: Uri,
-        displayName: String,
-    ) {
+    /** Copies a picked impulse response into the shared Kernel folder and uses it. */
+    fun importConvolver(uri: Uri) {
         val ctx = appContext ?: return
         exec.execute {
-            try {
-                ctx.contentResolver.openInputStream(uri)!!.use { input -> irFile(ctx).outputStream().use { input.copyTo(it) } }
-                if (WavReader.read(irFile(ctx)) == null) {
-                    irFile(ctx).delete()
-                    _message.value = "ir_invalid"
-                    return@execute
-                }
-                update { it.copy(convName = displayName, convEnabled = true) }
-                // update() skips unchanged groups when only the file changed: force the reload
-                applyConvolver(_settings.value)
-                _message.value = "ir_loaded"
-            } catch (e: Exception) {
-                FileLogger.e("James", "IR import failed", e)
-                _message.value = "ir_invalid"
+            val name = SharedFiles.import(ctx, uri, SharedFiles.Kind.KERNEL)
+            if (name == null) {
+                _message.value = "file_unreadable"
+                return@execute
             }
+            selectConvolverNow(name)
         }
     }
 
-    fun clearConvolver() {
+    /** Uses a file that is already in the Kernel folder (also listed by the ViPER convolver). */
+    fun selectConvolver(name: String) {
+        exec.execute { selectConvolverNow(name) }
+    }
+
+    private fun selectConvolverNow(name: String) {
         val ctx = appContext ?: return
-        irFile(ctx).delete()
+        val file = kernelFile(ctx, name)
+        if (file == null || WavReader.read(file) == null) {
+            _message.value = "ir_invalid"
+            return
+        }
+        update { it.copy(convName = name, convEnabled = true) }
+        // the file may have been replaced under the same name: reload it
+        applyConvolver(_settings.value)
+        _message.value = "ir_loaded"
+    }
+
+    fun clearConvolver() {
         update { it.copy(convName = "", convEnabled = false) }
     }
 
-    fun hasConvolverFile(): Boolean = appContext?.let { irFile(it).exists() } == true
+    fun importDdc(uri: Uri) {
+        val ctx = appContext ?: return
+        exec.execute {
+            val name = SharedFiles.import(ctx, uri, SharedFiles.Kind.DDC)
+            if (name == null) _message.value = "file_unreadable" else selectDdcNow(name)
+        }
+    }
 
-    private fun readText(uri: Uri): String? =
-        runCatching {
-            appContext!!.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
-        }.getOrNull()
+    fun selectDdc(name: String) {
+        exec.execute { selectDdcNow(name) }
+    }
 
-    fun importDdc(
-        uri: Uri,
-        name: String,
-    ) {
-        val text = readText(uri)
+    private fun selectDdcNow(name: String) {
+        val ctx = appContext ?: return
+        val text = SharedFiles.readText(ctx, SharedFiles.Kind.DDC, name)
         if (text.isNullOrBlank()) {
             _message.value = "file_unreadable"
             return
@@ -153,11 +166,25 @@ object JamesStore {
         update { it.copy(ddcText = text, ddcName = name, ddcEnabled = true) }
     }
 
-    fun importGraphicEq(
-        uri: Uri,
-        name: String,
-    ) {
-        val text = readText(uri)
+    fun clearDdc() {
+        update { it.copy(ddcEnabled = false, ddcName = "", ddcText = "") }
+    }
+
+    fun importGraphicEq(uri: Uri) {
+        val ctx = appContext ?: return
+        exec.execute {
+            val name = SharedFiles.import(ctx, uri, SharedFiles.Kind.GRAPHIC_EQ)
+            if (name == null) _message.value = "file_unreadable" else selectGraphicEqNow(name)
+        }
+    }
+
+    fun selectGraphicEq(name: String) {
+        exec.execute { selectGraphicEqNow(name) }
+    }
+
+    private fun selectGraphicEqNow(name: String) {
+        val ctx = appContext ?: return
+        val text = SharedFiles.readText(ctx, SharedFiles.Kind.GRAPHIC_EQ, name)
         if (text.isNullOrBlank()) {
             _message.value = "file_unreadable"
             return
@@ -165,16 +192,64 @@ object JamesStore {
         update { it.copy(arbText = text, arbName = name, arbEnabled = true) }
     }
 
-    fun importLiveprog(
-        uri: Uri,
-        name: String,
-    ) {
-        val text = readText(uri)
+    fun clearGraphicEq() {
+        update { it.copy(arbEnabled = false, arbName = "", arbText = "") }
+    }
+
+    fun importLiveprog(uri: Uri) {
+        val ctx = appContext ?: return
+        exec.execute {
+            val name = SharedFiles.import(ctx, uri, SharedFiles.Kind.LIVEPROG)
+            if (name == null) _message.value = "file_unreadable" else selectLiveprogNow(name)
+        }
+    }
+
+    fun selectLiveprog(name: String) {
+        exec.execute { selectLiveprogNow(name) }
+    }
+
+    private fun selectLiveprogNow(name: String) {
+        val ctx = appContext ?: return
+        val text = SharedFiles.readText(ctx, SharedFiles.Kind.LIVEPROG, name)
         if (text.isNullOrBlank()) {
             _message.value = "file_unreadable"
             return
         }
         update { it.copy(liveprogCode = text, liveprogName = name, liveprogEnabled = true) }
+    }
+
+    /** Saves the editor's text as a script in the Liveprog folder and uses it. */
+    fun saveLiveprog(
+        name: String,
+        code: String,
+    ) {
+        val ctx = appContext ?: return
+        val clean = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_").ifEmpty { "script" }
+        val fileName = if (clean.contains('.')) clean else "$clean.eel"
+        exec.execute {
+            runCatching { File(SharedFiles.dir(ctx, SharedFiles.Kind.LIVEPROG), fileName).writeText(code) }
+            update { it.copy(liveprogCode = code, liveprogName = fileName, liveprogEnabled = code.isNotBlank()) }
+        }
+    }
+
+    /** Re-reads the files the settings point at, so edits made in the shared folders are picked up. */
+    private fun reloadFileBackedText() {
+        val ctx = appContext ?: return
+        val cur = _settings.value
+        var next = cur
+        if (cur.ddcName.isNotEmpty()) {
+            SharedFiles.readText(ctx, SharedFiles.Kind.DDC, cur.ddcName)?.let { next = next.copy(ddcText = it) }
+        }
+        if (cur.arbName.isNotEmpty()) {
+            SharedFiles.readText(ctx, SharedFiles.Kind.GRAPHIC_EQ, cur.arbName)?.let { next = next.copy(arbText = it) }
+        }
+        if (cur.liveprogName.isNotEmpty()) {
+            SharedFiles.readText(ctx, SharedFiles.Kind.LIVEPROG, cur.liveprogName)?.let { next = next.copy(liveprogCode = it) }
+        }
+        if (next != cur) {
+            _settings.value = next
+            ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString(KEY, next.toJson()) }
+        }
     }
 
     fun exportJson(): String = _settings.value.toJson()
@@ -228,7 +303,7 @@ object JamesStore {
                 // libjamesdsp takes the drive in hundredths of a dB (RootlessJamesDSP multiplies by 100)
                 LocalJamesEngine.setVacuumTube(s.tubeEnabled, s.tubeDrive * 100f)
             }
-            if (old == null || old.convEnabled != s.convEnabled) applyConvolver(s)
+            if (old == null || old.convEnabled != s.convEnabled || old.convName != s.convName) applyConvolver(s)
             if (old == null || old.ddcEnabled != s.ddcEnabled || old.ddcText != s.ddcText) {
                 val ok = LocalJamesEngine.setDdc(s.ddcEnabled, s.ddcText)
                 if (!ok && s.ddcEnabled) _message.value = "ddc_invalid"
@@ -250,7 +325,7 @@ object JamesStore {
             LocalJamesEngine.setConvolver(false, null, 0, 0)
             return
         }
-        val wav = WavReader.read(irFile(ctx))
+        val wav = kernelFile(ctx, s.convName)?.let { WavReader.read(it) }
         val prepared = wav?.let { WavReader.prepareForConvolver(it, PipelineState.sampleRate) }
         if (prepared == null) {
             LocalJamesEngine.setConvolver(false, null, 0, 0)
