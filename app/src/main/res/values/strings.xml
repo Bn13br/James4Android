@@ -533,7 +533,7 @@
     <string name="autoeq_search_online">Search AutoEQ online</string>
     <string name="autoeq_query_hint">Headphone model</string>
     <string name="autoeq_search">Search</string>
-    <string name="autoeq_url">AutoEQ API address</string>
+    <string name="autoeq_url">AutoEQ source (repository or API address)</string>
     <string name="autoeq_no_results">No results. Try another name.</string>
     <string name="autoeq_partial">More matches exist. Be more specific to narrow them down.</string>
     <string name="autoeq_error">Could not get data from the server: %1$s</string>

@@ -32,7 +32,7 @@ object RootlessPrefs {
             .getSharedPreferences(FILE, Context.MODE_PRIVATE)
             .getString(KEY_AUTOEQ_URL, null)
             ?.takeIf { it.isNotBlank() }
-            ?: com.llsl.viper4android.rootless.james.AutoEqClient.DEFAULT_URL
+            .let { com.llsl.viper4android.rootless.james.AutoEqClient.normalize(it.orEmpty()) }
 
     fun setAutoEqUrl(
         context: Context,

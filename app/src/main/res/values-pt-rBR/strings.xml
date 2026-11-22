@@ -161,7 +161,7 @@
     <string name="autoeq_search_online">Buscar AutoEQ na internet</string>
     <string name="autoeq_query_hint">Modelo do fone</string>
     <string name="autoeq_search">Buscar</string>
-    <string name="autoeq_url">Endereço da API do AutoEQ</string>
+    <string name="autoeq_url">Fonte do AutoEQ (repositório ou endereço de API)</string>
     <string name="autoeq_no_results">Nada encontrado. Tente outro nome.</string>
     <string name="autoeq_partial">Há mais resultados. Seja mais específico para filtrar.</string>
     <string name="autoeq_error">Não foi possível obter os dados do servidor: %1$s</string>

@@ -42,8 +42,7 @@ já pegou o som antes disso. A saída do James4Android não pode ser capturada d
   controle de saída (ganho e limitador), reforço de graves, equalizador de 15 bandas, compander multibanda, reverb,
   alargamento estéreo, crossfeed, válvula, convolver, DDC, EQ gráfico (AutoEQ) e programação ao vivo (scripts EEL2, com console).
   Presets nomeados (salvar, carregar, apagar) e exportar/importar todos os ajustes em JSON.
-- **AutoEQ pela rede**: no EQ gráfico do JamesDSP, o botão de busca pesquisa fones no banco do AutoEQ (servidor
-  `https://aeq.timschneeberger.me/`, configurável), baixa a curva e a salva na pasta `GraphicEQ`, já selecionada.
+- **AutoEQ pela rede**: no EQ gráfico do JamesDSP, o botão de busca pesquisa fones no banco do AutoEQ (repositório público do AutoEQ no GitHub; também aceita um servidor próprio do AutoEqApi), baixa a curva e a salva na pasta `GraphicEQ`, já selecionada.
 - **Presets de equalizador**: o ViPER traz presets prontos (Acústico, Rock, Pop, Jazz, Dance, Eletrônico, Hip-hop, Metal,
   Latino, Piano, Loudness, Lounge e outros); o EQ de 15 bandas do JamesDSP tem a mesma lista em um menu.
 - **Status (ⓘ)**: motores ligados, ordem da cadeia (JamesDSP→ViPER ou ViPER→JamesDSP), estado da captura, taxa e buffer,
