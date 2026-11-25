@@ -11,6 +11,24 @@ object RootlessPrefs {
     val BUFFER_OPTIONS = listOf(512, 1024, 2048, 4096, 8192)
     const val DEFAULT_BUFFER = 2048
 
+    private const val KEY_RATE = "processing_rate"
+
+    /** 0 = automatic (the device's native mixer rate); otherwise the internal processing rate in Hz. */
+    val RATE_OPTIONS = listOf(0, 44100, 48000, 96000, 192000)
+
+    fun processingRate(context: Context): Int =
+        context
+            .getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getInt(KEY_RATE, 0)
+            .let { if (it in RATE_OPTIONS) it else 0 }
+
+    fun setProcessingRate(
+        context: Context,
+        rate: Int,
+    ) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putInt(KEY_RATE, rate) }
+    }
+
     private const val KEY_LAST_ENGINE = "last_engine"
 
     /** 0 = ViPER, 1 = JamesDSP: the screen the app opens on. */

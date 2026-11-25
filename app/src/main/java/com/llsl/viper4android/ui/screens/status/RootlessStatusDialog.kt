@@ -140,6 +140,21 @@ fun RootlessStatusDialog(
                     )
                     RowDivider()
                     InfoRow(
+                        label = stringResource(R.string.status_mixer_rate),
+                        value = if (capture.mixerRate > 0) "${capture.mixerRate} Hz" else stringResource(R.string.status_unknown),
+                    )
+                    RowDivider()
+                    InfoRow(
+                        label = stringResource(R.string.status_output_device),
+                        value =
+                            when {
+                                capture.outputDevice.isBlank() -> stringResource(R.string.status_unknown)
+                                capture.outputDeviceRates.isEmpty() -> capture.outputDevice
+                                else -> "${capture.outputDevice} (${capture.outputDeviceRates.joinToString("/") { rateLabel(it) }} kHz)"
+                            },
+                    )
+                    RowDivider()
+                    InfoRow(
                         label = stringResource(R.string.status_capture_buffer),
                         value =
                             if (capture.bufferFrames > 0) {
@@ -166,6 +181,7 @@ fun RootlessStatusDialog(
                     )
                 }
                 BufferPicker(context)
+                RatePicker(context)
                 DialogCard {
                     ActionRow(
                         label = stringResource(R.string.status_restart_capture),
@@ -235,6 +251,34 @@ private fun OrderPicker(
         selectedValue = labels[if (order == ChainOrder.JAMES_FIRST) 0 else 1],
         options = labels,
         onOptionSelected = { i, _ -> onChange(if (i == 0) ChainOrder.JAMES_FIRST else ChainOrder.VIPER_FIRST) },
+    )
+}
+
+/** 44100 -> "44.1", 48000 -> "48". */
+private fun rateLabel(hz: Int): String = if (hz % 1000 == 0) "${hz / 1000}" else "${hz / 1000f}"
+
+@Composable
+private fun RatePicker(context: Context) {
+    val options = RootlessPrefs.RATE_OPTIONS
+    var current by remember { mutableIntStateOf(RootlessPrefs.processingRate(context)) }
+    val labels =
+        options.map {
+            if (it == 0) stringResource(R.string.status_rate_auto) else stringResource(R.string.status_rate_option, rateLabel(it))
+        }
+    LabeledDropdown(
+        label = stringResource(R.string.status_rate_label),
+        selectedValue = labels[options.indexOf(current).coerceAtLeast(0)],
+        options = labels,
+        onOptionSelected = { i, _ ->
+            current = options[i]
+            RootlessPrefs.setProcessingRate(context, options[i])
+        },
+    )
+    Text(
+        text = stringResource(R.string.status_rate_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = UiDimens.XSmall, end = UiDimens.XSmall, bottom = UiDimens.Medium),
     )
 }
 

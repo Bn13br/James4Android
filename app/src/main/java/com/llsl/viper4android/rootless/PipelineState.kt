@@ -60,6 +60,11 @@ object PipelineState {
         val running: Boolean = false,
         val sampleRate: Int = 0,
         val bufferFrames: Int = 0,
+        /** Rate of the system mixer (what the OS runs at before the physical output). */
+        val mixerRate: Int = 0,
+        /** Active output device, and the rates it declares (often empty). */
+        val outputDevice: String = "",
+        val outputDeviceRates: List<Int> = emptyList(),
         /** false = no android.permission.DUMP, so originals cannot be silenced. */
         val dumpAvailable: Boolean = true,
         val sessions: List<SessionRow> = emptyList(),

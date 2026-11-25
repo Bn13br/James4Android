@@ -230,47 +230,67 @@ class RootlessCaptureService : LifecycleService() {
 
     @SuppressLint("MissingPermission")
     private fun startCapture() {
-        val sampleRate = determineSamplingRate()
         bufferFrames = RootlessPrefs.bufferFrames(this)
+        val mixerRate = mixerRate()
+        val encoding = AudioFormat.ENCODING_PCM_FLOAT
+        val bufferSamples = bufferFrames * 2
+        val bufferBytes = bufferSamples * Float.SIZE_BYTES
+
+        // Try the wanted internal rate first and fall back (e.g. 96 kHz refused -> mixer rate -> 48 kHz).
+        var chosen = 0
+        var rec: AudioRecord? = null
+        var trk: AudioTrack? = null
+        for (candidate in candidateRates(mixerRate)) {
+            var r: AudioRecord? = null
+            try {
+                r = buildRecorder(encoding, candidate, bufferBytes)
+                trk = buildTrack(encoding, candidate, bufferBytes)
+                rec = r
+                chosen = candidate
+                break
+            } catch (e: Exception) {
+                FileLogger.e("Capture", "Rate $candidate Hz not usable", e)
+                runCatching { r?.release() }
+                trk = null
+            }
+        }
+        val track: AudioTrack? = trk
+        val recorder: AudioRecord? = rec
+        if (recorder == null || track == null) {
+            FileLogger.e("Capture", "Cannot create AudioRecord/AudioTrack", null)
+            shutdown()
+            return
+        }
+        val sampleRate = chosen
         PipelineState.sampleRate = sampleRate
         LocalViperEngine.setSamplingRate(sampleRate)
         LocalJamesEngine.setSampleRate(sampleRate, true)
         JamesStore.init(this)
         JamesStore.reapplyAll() // sample-rate dependent state (IR resampling, filters)
-        PipelineState.updateCapture { it.copy(sampleRate = sampleRate, bufferFrames = bufferFrames) }
-
-        val encoding = AudioFormat.ENCODING_PCM_FLOAT
-        val bufferSamples = bufferFrames * 2
-        val bufferBytes = bufferSamples * Float.SIZE_BYTES
-
-        val track: AudioTrack
-        var recorder: AudioRecord
-        try {
-            recorder = buildRecorder(encoding, sampleRate, bufferBytes)
-            track = buildTrack(encoding, sampleRate, bufferBytes)
-        } catch (e: Exception) {
-            FileLogger.e("Capture", "Cannot create AudioRecord/AudioTrack", e)
-            shutdown()
-            return
+        PipelineState.updateCapture {
+            it.copy(sampleRate = sampleRate, bufferFrames = bufferFrames, mixerRate = mixerRate)
         }
+        track.addOnRoutingChangedListener({ publishOutput(track) }, handler)
 
         captureThread =
             Thread({
                 val inBuf = FloatArray(bufferSamples)
                 val outBuf = FloatArray(bufferSamples)
                 val midBuf = FloatArray(bufferSamples)
+                var rc: AudioRecord = recorder
                 try {
-                    recorder.startRecording()
+                    rc.startRecording()
                     track.play()
+                    publishOutput(track)
                     while (!disposing) {
                         if (recreateRecorder) {
                             recreateRecorder = false
-                            runCatching { recorder.stop() }
-                            recorder.release()
-                            recorder = buildRecorder(encoding, sampleRate, bufferBytes)
-                            recorder.startRecording()
+                            runCatching { rc.stop() }
+                            rc.release()
+                            rc = buildRecorder(encoding, sampleRate, bufferBytes)
+                            rc.startRecording()
                         }
-                        val n = recorder.read(inBuf, 0, inBuf.size, AudioRecord.READ_BLOCKING)
+                        val n = rc.read(inBuf, 0, inBuf.size, AudioRecord.READ_BLOCKING)
                         if (n <= 0) {
                             if (n == AudioRecord.ERROR_DEAD_OBJECT) recreateRecorder = true
                             continue
@@ -285,8 +305,8 @@ class RootlessCaptureService : LifecycleService() {
                     FileLogger.e("Capture", "Capture thread crashed", e)
                     handler.post { shutdown() }
                 } finally {
-                    runCatching { recorder.stop() }
-                    recorder.release()
+                    runCatching { rc.stop() }
+                    rc.release()
                     runCatching { track.stop() }
                     track.release()
                 }
@@ -354,10 +374,26 @@ class RootlessCaptureService : LifecycleService() {
             .build()
     }
 
-    private fun determineSamplingRate(): Int {
+    /** Native rate of the system mixer. */
+    private fun mixerRate(): Int {
         val am = getSystemService<AudioManager>()!!
-        val hal = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()?.takeIf { it > 0 } ?: 48000
-        return hal.coerceIn(44100, 48000)
+        return am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()?.takeIf { it > 0 } ?: 48000
+    }
+
+    /** Internal processing rates to try, best first. Automatic follows the device (44.1 kHz basic, 96+ kHz hi-res). */
+    private fun candidateRates(mixerRate: Int): List<Int> {
+        val wanted = RootlessPrefs.processingRate(this)
+        val native = mixerRate.coerceIn(44100, 192000)
+        val first = if (wanted == 0) native else wanted
+        return listOf(first, native, 48000, 44100).distinct()
+    }
+
+    /** Publishes which device the audio is going to, for the status screen. */
+    private fun publishOutput(track: AudioTrack) {
+        val dev = track.routedDevice
+        val name = dev?.productName?.toString().orEmpty()
+        val rates = dev?.sampleRates?.filter { it > 0 }?.sorted().orEmpty()
+        PipelineState.updateCapture { it.copy(outputDevice = name, outputDeviceRates = rates) }
     }
 
     // ---- lifecycle -----------------------------------------------------------------------

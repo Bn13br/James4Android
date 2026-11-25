@@ -45,6 +45,9 @@ já pegou o som antes disso. A saída do James4Android não pode ser capturada d
 - **AutoEQ pela rede**: no EQ gráfico do JamesDSP, o botão de busca pesquisa fones no banco do AutoEQ (repositório público do AutoEQ no GitHub; também aceita um servidor próprio do AutoEqApi), baixa a curva e a salva na pasta `GraphicEQ`, já selecionada.
 - **Presets de equalizador**: o ViPER traz presets prontos (Acústico, Rock, Pop, Jazz, Dance, Eletrônico, Hip-hop, Metal,
   Latino, Piano, Loudness, Lounge e outros); o EQ de 15 bandas do JamesDSP tem a mesma lista em um menu.
+- **Taxa de processamento adaptativa**: no modo automático o app usa a taxa nativa do aparelho (44,1 kHz em básicos, 96 kHz ou mais
+  em aparelhos hi-res); também dá para escolher 44,1/48/96/192 kHz (com queda automática se o Android recusar). O status mostra
+  a taxa interna, a do mixer do sistema e o dispositivo de saída. O surround de fone do ViPER só funciona em 44,1 e 48 kHz.
 - **Status (ⓘ)**: motores ligados, ordem da cadeia (JamesDSP→ViPER ou ViPER→JamesDSP), estado da captura, taxa e buffer,
   Shizuku, lista dos apps processados e dos que bloqueiam a captura, e reiniciar a captura.
 
