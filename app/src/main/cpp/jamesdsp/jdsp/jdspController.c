@@ -1046,10 +1046,18 @@ void JamesDSPInit(JamesDSPLib *jdsp, int n, float sample_rate)
 		jdsp->p24_from_i32 = p24_from_i32_big_endian;
 	}
 	//
-	if (pthread_mutex_init(&jdsp->m_in_processing, NULL) != 0)
+	// Recursive: JamesDSPSetSampleRate(force) calls the *Enable() functions, which lock again on the same thread.
+	{
+		pthread_mutexattr_t mattr;
 		jdsp->isMutexSuccess = 0;
-	else
-		jdsp->isMutexSuccess = 1;
+		if (pthread_mutexattr_init(&mattr) == 0)
+		{
+			if (pthread_mutexattr_settype(&mattr, PTHREAD_MUTEX_RECURSIVE) == 0 &&
+				pthread_mutex_init(&jdsp->m_in_processing, &mattr) == 0)
+				jdsp->isMutexSuccess = 1;
+			pthread_mutexattr_destroy(&mattr);
+		}
+	}
 	// Init buffer
 	jdsp->blockSize = n;
 	jdsp->blockSizeMax = n;
