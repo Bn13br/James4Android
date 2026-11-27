@@ -29,7 +29,7 @@
     <string name="status_rate_label">Taxa de processamento interno</string>
     <string name="status_rate_auto">Automática (taxa do aparelho)</string>
     <string name="status_rate_option">%1$s kHz</string>
-    <string name="status_rate_desc">Taxa em que os efeitos rodam. Taxas mais altas reduzem o aliasing em efeitos de saturação, mas gastam mais CPU e bateria; o Android reamostra para a saída do aparelho. Se uma taxa for recusada, o app volta sozinho para outra. O surround de fone do ViPER só funciona em 44,1 e 48 kHz. Vale após reiniciar a captura.</string>
+    <string name="status_rate_desc">Taxa em que os efeitos rodam. Taxas mais altas reduzem o aliasing em efeitos de saturação, mas gastam mais CPU e bateria; o Android reamostra para a saída do aparelho. Se uma taxa for recusada, o app volta sozinho para outra. Os efeitos do ViPER rodam direto em qualquer taxa; o JamesDSP reamostra internamente para 44,1/48 kHz, então não ganha nada com taxas maiores. Vale após reiniciar a captura.</string>
     <string name="status_restart_capture">Reiniciar captura</string>
     <string name="status_restart_capture_desc">Aplica um novo buffer ou recupera um fluxo travado</string>
     <string name="status_silence_originals">Silenciar o som original</string>

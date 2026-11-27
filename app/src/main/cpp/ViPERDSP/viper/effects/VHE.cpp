@@ -6,6 +6,7 @@
 #include "VHE_L2.h"
 #include "VHE_L3.h"
 #include "VHE_L4.h"
+#include "../utils/KernelResampler.h"
 #include <cstring>
 
 VHE::VHE() :
@@ -46,10 +47,15 @@ void VHE::Reset() {
         return;
     }
 
-    if (sampling_rate_ != 44100 && sampling_rate_ != 48000) {
+    if (sampling_rate_ < 8000 || sampling_rate_ > 384000) {
         VIPER_LOGD("VHE: Unsupported sampling rate %d", sampling_rate_);
         return;
     }
+
+    // The HRTF data ships for 44.1 and 48 kHz only. Other rates use the closest base set, resampled below.
+    const uint32_t base_rate = (sampling_rate_ == 44100 || sampling_rate_ == 48000) ? sampling_rate_
+                               : (sampling_rate_ % 44100 == 0)                     ? 44100
+                                                                                   : 48000;
 
     const float *arr_left;
     const float *arr_right;
@@ -58,7 +64,7 @@ void VHE::Reset() {
 
     switch (effect_level_) {
         case 0: {
-            switch (sampling_rate_) {
+            switch (base_rate) {
                 case 44100: {
                     arr_left = kVheL0_44100_L;
                     arr_right = kVheL0_44100_R;
@@ -80,7 +86,7 @@ void VHE::Reset() {
             break;
         }
         case 1: {
-            switch (sampling_rate_) {
+            switch (base_rate) {
                 case 44100: {
                     arr_left = kVheL1_44100_L;
                     arr_right = kVheL1_44100_R;
@@ -102,7 +108,7 @@ void VHE::Reset() {
             break;
         }
         case 2: {
-            switch (sampling_rate_) {
+            switch (base_rate) {
                 case 44100: {
                     arr_left = kVheL2_44100_L;
                     arr_right = kVheL2_44100_R;
@@ -124,7 +130,7 @@ void VHE::Reset() {
             break;
         }
         case 3: {
-            switch (sampling_rate_) {
+            switch (base_rate) {
                 case 44100: {
                     arr_left = kVheL3_44100_L;
                     arr_right = kVheL3_44100_R;
@@ -146,7 +152,7 @@ void VHE::Reset() {
             break;
         }
         case 4: {
-            switch (sampling_rate_) {
+            switch (base_rate) {
                 case 44100: {
                     arr_left = kVheL4_44100_L;
                     arr_right = kVheL4_44100_R;
@@ -173,8 +179,18 @@ void VHE::Reset() {
         }
     }
 
-    conv_left_.LoadKernel(arr_left, gain, arr_size, 4096);
-    conv_right_.LoadKernel(arr_right, gain, arr_size, 4096);
+    if (base_rate == sampling_rate_) {
+        conv_left_.LoadKernel(arr_left, gain, arr_size, 4096);
+        conv_right_.LoadKernel(arr_right, gain, arr_size, 4096);
+    } else {
+        const std::vector<float> left =
+            ResampleKernel(arr_left, arr_size, base_rate, sampling_rate_);
+        const std::vector<float> right =
+            ResampleKernel(arr_right, arr_size, base_rate, sampling_rate_);
+        if (left.size() < 2 || right.size() < 2) return;
+        conv_left_.LoadKernel(left.data(), gain, static_cast<uint32_t>(left.size()), 4096);
+        conv_right_.LoadKernel(right.data(), gain, static_cast<uint32_t>(right.size()), 4096);
+    }
     conv_size_ = 4096;
 }
 

@@ -25,6 +25,10 @@ private:
 
     std::vector<std::array<float, 5>> coeffs_arr44100_;
     std::vector<std::array<float, 5>> coeffs_arr48000_;
+    // Coefficients derived for other sampling rates (from the 48 kHz or 44.1 kHz set).
+    std::vector<std::array<float, 5>> coeffs_arr_other_;
+    uint32_t coeffs_other_rate_ = 0;
+    void BuildOtherRate();
     std::vector<float> x1_l_;
     std::vector<float> x1_r_;
     std::vector<float> x2_l_;

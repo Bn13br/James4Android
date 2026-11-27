@@ -370,7 +370,7 @@
     <string name="status_rate_label">Internal processing rate</string>
     <string name="status_rate_auto">Automatic (device rate)</string>
     <string name="status_rate_option">%1$s kHz</string>
-    <string name="status_rate_desc">Rate the effects run at. Higher rates reduce aliasing in saturation effects but use more CPU and battery; Android resamples to the device\'s output. If a rate is refused, the app falls back automatically. ViPER headphone surround only works at 44.1 and 48 kHz. Applied on restart.</string>
+    <string name="status_rate_desc">Rate the effects run at. Higher rates reduce aliasing in saturation effects but use more CPU and battery; Android resamples to the device\'s output. If a rate is refused, the app falls back automatically. ViPER effects run natively at any rate; JamesDSP resamples internally to 44.1/48 kHz, so it gains nothing from higher rates. Applied on restart.</string>
     <string name="status_restart_capture">Restart capture</string>
     <string name="status_restart_capture_desc">Apply a new buffer size or recover from a stuck stream</string>
     <string name="status_silence_originals">Silence original sound</string>

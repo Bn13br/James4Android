@@ -153,53 +153,37 @@ void LUFSTargeting::SetSamplingRate(const uint32_t sampling_rate) {
 }
 
 void LUFSTargeting::ConfigureFilters() {
-    if (sampling_rate_ == 48000) {
-        k_weight_stage1_l_.SetCoeffs(
-            1.0,
-            -1.69065929318241,
-            0.73248077421585,
-            1.53512485958697,
-            -2.69169618940638,
-            1.19839281085285
-        );
-        k_weight_stage1_r_.SetCoeffs(
-            1.0,
-            -1.69065929318241,
-            0.73248077421585,
-            1.53512485958697,
-            -2.69169618940638,
-            1.19839281085285
-        );
-        k_weight_stage2_l_.SetCoeffs(
-            1.0, -1.99004745483398, 0.99007225036621, 1.0, -2.0, 1.0
-        );
-        k_weight_stage2_r_.SetCoeffs(
-            1.0, -1.99004745483398, 0.99007225036621, 1.0, -2.0, 1.0
-        );
-    } else {
-        k_weight_stage1_l_.SetCoeffs(
-            1.0,
-            -1.6636551132560204,
-            0.7125954280732254,
-            1.5308412300503478,
-            -2.6509799951547297,
-            1.1690790799215869
-        );
-        k_weight_stage1_r_.SetCoeffs(
-            1.0,
-            -1.6636551132560204,
-            0.7125954280732254,
-            1.5308412300503478,
-            -2.6509799951547297,
-            1.1690790799215869
-        );
-        k_weight_stage2_l_.SetCoeffs(
-            1.0, -1.9891696736297957, 0.9891990357870394, 1.0, -2.0, 1.0
-        );
-        k_weight_stage2_r_.SetCoeffs(
-            1.0, -1.9891696736297957, 0.9891990357870394, 1.0, -2.0, 1.0
-        );
-    }
+    // ITU-R BS.1770 K-weighting: a high shelf (stage 1) followed by a high-pass (stage 2),
+    // designed for the current sampling rate (reproduces the published 48 kHz coefficients).
+    const double fs = sampling_rate_ > 0 ? static_cast<double>(sampling_rate_) : 48000.0;
+    constexpr double kPi = 3.14159265358979323846;
+
+    // Stage 1
+    const double f1 = 1681.974450955533;
+    const double g1 = 3.999843853973347;
+    const double q1 = 0.7071752369554196;
+    double k = std::tan(kPi * f1 / fs);
+    const double vh = std::pow(10.0, g1 / 20.0);
+    const double vb = std::pow(vh, 0.4996667741545416);
+    const double a0 = 1.0 + k / q1 + k * k;
+    const double s1_b0 = (vh + vb * k / q1 + k * k) / a0;
+    const double s1_b1 = 2.0 * (k * k - vh) / a0;
+    const double s1_b2 = (vh - vb * k / q1 + k * k) / a0;
+    const double s1_a1 = 2.0 * (k * k - 1.0) / a0;
+    const double s1_a2 = (1.0 - k / q1 + k * k) / a0;
+
+    // Stage 2
+    const double f2 = 38.13547087602444;
+    const double q2 = 0.5003270373238773;
+    k = std::tan(kPi * f2 / fs);
+    const double a0b = 1.0 + k / q2 + k * k;
+    const double s2_a1 = 2.0 * (k * k - 1.0) / a0b;
+    const double s2_a2 = (1.0 - k / q2 + k * k) / a0b;
+
+    k_weight_stage1_l_.SetCoeffs(1.0, s1_a1, s1_a2, s1_b0, s1_b1, s1_b2);
+    k_weight_stage1_r_.SetCoeffs(1.0, s1_a1, s1_a2, s1_b0, s1_b1, s1_b2);
+    k_weight_stage2_l_.SetCoeffs(1.0, s2_a1, s2_a2, 1.0, -2.0, 1.0);
+    k_weight_stage2_r_.SetCoeffs(1.0, s2_a1, s2_a2, 1.0, -2.0, 1.0);
 }
 
 void LUFSTargeting::UpdateSmoothingCoeffs() {

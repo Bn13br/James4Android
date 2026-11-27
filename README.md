@@ -47,7 +47,7 @@ já pegou o som antes disso. A saída do James4Android não pode ser capturada d
   Latino, Piano, Loudness, Lounge e outros); o EQ de 15 bandas do JamesDSP tem a mesma lista em um menu.
 - **Taxa de processamento adaptativa**: no modo automático o app usa a taxa nativa do aparelho (44,1 kHz em básicos, 96 kHz ou mais
   em aparelhos hi-res); também dá para escolher 44,1/48/96/192 kHz (com queda automática se o Android recusar). O status mostra
-  a taxa interna, a do mixer do sistema e o dispositivo de saída. O surround de fone do ViPER só funciona em 44,1 e 48 kHz.
+  a taxa interna, a do mixer do sistema e o dispositivo de saída. Os efeitos do ViPER (inclusive surround de fone, LUFS e DDC) funcionam em qualquer taxa; o JamesDSP reamostra internamente para 44,1/48 kHz.
 - **Status (ⓘ)**: motores ligados, ordem da cadeia (JamesDSP→ViPER ou ViPER→JamesDSP), estado da captura, taxa e buffer,
   Shizuku, lista dos apps processados e dos que bloqueiam a captura, e reiniciar a captura.
 
