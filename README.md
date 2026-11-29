@@ -107,22 +107,6 @@ cmake -S app/src/main/cpp -B /tmp/vt -DVIPER_HOST_TEST=ON && cmake --build /tmp/
 
 O projeto mistura código GPL-3 e, portanto, também é distribuído sob a **GPL-3** (veja `LICENSE`).
 
-## APK assinado (publicação)
-
-O workflow gera sempre o APK de debug. Se os quatro *secrets* abaixo existirem no repositório
-(Settings → Secrets and variables → Actions), ele também gera o **APK de release assinado**
-(artefato `james4android-release-signed`) e confere a assinatura com o `apksigner`:
-
-| Secret | Conteúdo |
-| --- | --- |
-| `KEYSTORE_BASE64` | arquivo `.jks` em base64 (`base64 -w0 james4android-release.jks`) |
-| `KEYSTORE_PASSWORD` | senha do arquivo da chave |
-| `KEY_ALIAS` | apelido da chave (`james4android`) |
-| `KEY_PASSWORD` | senha da chave |
-
-Guarde o `.jks` e as senhas em lugar seguro: sem a mesma chave não é possível atualizar o app já instalado.
-O arquivo `.jks` nunca deve ir para o repositório (já está no `.gitignore`).
-
 ## Notificações
 
 O app só mostra a notificação "Toque para iniciar" quando você aciona um atalho (tile) e o Android precisa da permissão de
