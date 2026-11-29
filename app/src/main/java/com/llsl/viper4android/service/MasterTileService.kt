@@ -3,6 +3,7 @@ package com.llsl.viper4android.service
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.llsl.viper4android.data.repository.ViperRepository
+import com.llsl.viper4android.rootless.RootlessController
 import com.llsl.viper4android.rootless.james.JamesStore
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,7 @@ abstract class EngineTileService : TileService() {
         super.onClick()
         val next = (qsTile?.state != Tile.STATE_ACTIVE)
         render(next)
+        if (next) RootlessController.allowPromptNotification()
         scope.launch {
             if (usesViper) {
                 repository.setBooleanPreference(ViperRepository.PREF_MASTER_ENABLE, next)

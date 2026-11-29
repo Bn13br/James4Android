@@ -10,3 +10,8 @@
 -keepclasseswithmembernames class com.llsl.viper4android.rootless.james.JamesNative {
     native <methods>;
 }
+
+# Shizuku is called through reflection (newProcess is private): keep it intact
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-dontwarn rikka.shizuku.**

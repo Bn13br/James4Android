@@ -31,17 +31,30 @@ object RootlessController {
 
     @Volatile private var lastRequestMs = 0L
 
+    @Volatile private var promptAllowedUntilMs = 0L
+
+    /**
+     * Call right before acting on a direct user request made outside the app window (a Quick Settings tile):
+     * only then may a "tap to start" notification be posted if the capture needs the system permission dialog.
+     * Everything else (boot, app/service start, restoring saved state) stays silent.
+     */
+    fun allowPromptNotification() {
+        promptAllowedUntilMs = System.currentTimeMillis() + 10_000
+    }
+
     fun requestProjection(context: Context) {
         // ViPER and JamesDSP can both ask within the same moment (app start): one prompt is enough.
         val now = System.currentTimeMillis()
-        if (now - lastRequestMs < 2000) return
-        lastRequestMs = now
         val intent =
             Intent(context, ProjectionRequestActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Works when the app is on screen (toggled from the UI).
-        runCatching { context.startActivity(intent) }
-        // Otherwise (boot, quick tile, background) ask through a notification.
+        if (now - lastRequestMs >= 2000) {
+            lastRequestMs = now
+            // Works when the app is on screen (toggled from the UI); silently ignored in the background.
+            runCatching { context.startActivity(intent) }
+        }
+        // From a tile the app is not on screen: ask through a notification. Never unprompted.
+        if (now > promptAllowedUntilMs) return
         val pending =
             PendingIntent.getActivity(
                 context,

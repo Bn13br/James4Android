@@ -28,7 +28,7 @@ já pegou o som antes disso. A saída do James4Android não pode ser capturada d
 2. **Permissões com Shizuku (recomendado):** abra o Shizuku e inicie o serviço. No James4Android, toque em ⓘ (Status) →
    *Permitir este app no Shizuku*. O app se concede sozinho DUMP (ler as sessões de áudio), microfone e notificações, e
    também libera a captura sem pedir a escolha de tela. Sem Shizuku, use um computador:
-   `adb shell pm grant com.llsl.viper4android android.permission.DUMP`.
+   `adb shell pm grant com.bn13br.james4android android.permission.DUMP`.
    Sem DUMP/Shizuku a captura funciona, mas você ouve o som original junto com o processado.
 3. Escolha o motor no topo (**ViPER | JamesDSP**) e toque no botão de ligar. O Android pede uma confirmação de gravação:
    o app pede a tela padrão, então **não há** a escolha "compartilhar um app / tela inteira"; é só confirmar. O microfone é
@@ -62,7 +62,7 @@ Português (Brasil) e inglês, conforme o idioma do sistema. Qualquer outro idio
 
 ## Pastas compartilhadas
 
-Os arquivos do usuário ficam em `Android/data/com.llsl.viper4android/files/` e **valem para os dois motores**:
+Os arquivos do usuário ficam em `Android/data/com.bn13br.james4android/files/` e **valem para os dois motores**:
 
 | Pasta       | Conteúdo                                   | Usada por                              |
 |-------------|--------------------------------------------|----------------------------------------|
@@ -106,3 +106,25 @@ cmake -S app/src/main/cpp -B /tmp/vt -DVIPER_HOST_TEST=ON && cmake --build /tmp/
 - Integração do Shizuku: [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku).
 
 O projeto mistura código GPL-3 e, portanto, também é distribuído sob a **GPL-3** (veja `LICENSE`).
+
+## APK assinado (publicação)
+
+O workflow gera sempre o APK de debug. Se os quatro *secrets* abaixo existirem no repositório
+(Settings → Secrets and variables → Actions), ele também gera o **APK de release assinado**
+(artefato `james4android-release-signed`) e confere a assinatura com o `apksigner`:
+
+| Secret | Conteúdo |
+| --- | --- |
+| `KEYSTORE_BASE64` | arquivo `.jks` em base64 (`base64 -w0 james4android-release.jks`) |
+| `KEYSTORE_PASSWORD` | senha do arquivo da chave |
+| `KEY_ALIAS` | apelido da chave (`james4android`) |
+| `KEY_PASSWORD` | senha da chave |
+
+Guarde o `.jks` e as senhas em lugar seguro: sem a mesma chave não é possível atualizar o app já instalado.
+O arquivo `.jks` nunca deve ir para o repositório (já está no `.gitignore`).
+
+## Notificações
+
+O app só mostra a notificação "Toque para iniciar" quando você aciona um atalho (tile) e o Android precisa da permissão de
+captura de tela. Ao ligar o celular ou abrir o app ele não notifica sozinho; a opção "Iniciar com o sistema" fica desligada
+por padrão.

@@ -18,12 +18,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.llsl.viper4android"
+        applicationId = "com.bn13br.james4android"
         // Rootless capture needs the AudioPolicyService dump format of Android 12+ (API 31+)
         minSdk = 31
         targetSdk = 37
         versionCode = 1
-        versionName = "2.1.2"
+        versionName = "1.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

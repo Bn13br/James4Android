@@ -24,7 +24,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
 
         val autoStart =
             runBlocking {
-                repository.getBooleanPreference("auto_start", true).first()
+                repository.getBooleanPreference("auto_start", false).first()
             }
         if (!autoStart) return
 

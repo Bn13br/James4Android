@@ -293,6 +293,8 @@ class RootlessCaptureService : LifecycleService() {
                         val n = rc.read(inBuf, 0, inBuf.size, AudioRecord.READ_BLOCKING)
                         if (n <= 0) {
                             if (n == AudioRecord.ERROR_DEAD_OBJECT) recreateRecorder = true
+                            // Never spin on repeated errors; a short pause keeps the CPU idle.
+                            if (n < 0) Thread.sleep(20)
                             continue
                         }
                         val frames = n / 2
