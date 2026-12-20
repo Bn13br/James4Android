@@ -1,114 +1,116 @@
 # James4Android
 
-Equalização de áudio de todo o sistema **sem root** para Android, juntando dois motores num só app:
+🇬🇧 English · [🇧🇷 Português (Brasil)](README.pt-BR.md)
 
-- **JamesDSP**: o motor de [RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP) (libjamesdsp), com a mesma lista de efeitos.
-- **ViPER4Android FX**: a interface Material 3 do projeto [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) e o motor ViPERFX ([ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE)).
+System-wide audio equalization for Android **without root**, combining two engines in a single app:
 
-Cada motor tem a **sua própria tela**, o seu botão liga/desliga e os seus presets, e funciona sozinho. Com os dois ligados, o
-áudio passa pelos dois em cadeia (a ordem é escolhida no app).
+- **JamesDSP**: the engine from [RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP) (libjamesdsp), with the same list of effects.
+- **ViPER4Android FX**: the Material 3 interface of the [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) project and the ViPERFX engine ([ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE)).
 
-> Status do projeto: o código nativo (ViPER, JamesDSP e a cadeia) é testado no PC; o app Android compila no GitHub Actions.
-> O comportamento no celular ainda depende de teste real.
+Each engine has **its own screen**, its own power button and its own presets, and works on its own. With both turned on, the
+audio goes through both in a chain (the order is chosen in the app).
 
-## Como funciona
+> Project status: the native code (ViPER, JamesDSP and the chain) is tested on a PC; the Android app builds on GitHub Actions.
+> Behavior on a real phone still depends on real-world testing.
+
+## How it works
 
 ```
-apps ──(captura de reprodução, MediaProjection)──> AudioRecord
-     ──> [JamesDSP e/ou ViPERDSP, na ordem escolhida] ──> AudioTrack
+apps ──(playback capture, MediaProjection)──> AudioRecord
+     ──> [JamesDSP and/or ViPERDSP, in the chosen order] ──> AudioTrack
 ```
 
-O som original de cada app é silenciado com um efeito `DynamicsProcessing` (ganho -200 dB) na sessão dele; a captura
-já pegou o som antes disso. A saída do James4Android não pode ser capturada de novo, então não há laço de realimentação.
-É o mesmo princípio do RootlessJamesDSP.
+Each app's original sound is muted with a `DynamicsProcessing` effect (-200 dB gain) on its session; the capture
+has already picked up the sound before that. James4Android's output cannot be captured again, so there is no feedback loop.
+It is the same principle as RootlessJamesDSP.
 
-## Primeiro uso
+## First use
 
-1. Instale o APK e abra o app.
-2. **Permissões com Shizuku (recomendado):** abra o Shizuku e inicie o serviço. No James4Android, toque em ⓘ (Status) →
-   *Permitir este app no Shizuku*. O app se concede sozinho DUMP (ler as sessões de áudio), microfone e notificações, e
-   também libera a captura sem pedir a escolha de tela. Sem Shizuku, use um computador:
+1. Install the APK and open the app.
+2. **Permissions with Shizuku (recommended):** open Shizuku and start the service. In James4Android, tap ⓘ (Status) →
+   *Allow this app in Shizuku*. The app grants itself DUMP (to read the audio sessions), microphone and notifications, and
+   also enables capture without asking you to choose a screen. Without Shizuku, use a computer:
    `adb shell pm grant com.bn13br.james4android android.permission.DUMP`.
-   Sem DUMP/Shizuku a captura funciona, mas você ouve o som original junto com o processado.
-3. Escolha o motor no topo (**ViPER | JamesDSP**) e toque no botão de ligar. O Android pede uma confirmação de gravação:
-   o app pede a tela padrão, então **não há** a escolha "compartilhar um app / tela inteira"; é só confirmar. O microfone é
-   exigido pelo Android para capturar a reprodução, e nenhum áudio do microfone é usado.
+   Without DUMP/Shizuku the capture works, but you hear the original sound together with the processed one.
+3. Choose the engine at the top (**ViPER | JamesDSP**) and tap the power button. Android asks for a recording confirmation:
+   the app requests the default display, so there is **no** "share an app / entire screen" choice; just confirm. The microphone is
+   required by Android to capture playback, and no microphone audio is used.
 
-## Telas
+## Screens
 
-- **ViPER**: igual ao ViPER4Android original (volume, compressores, graves, clareza, DDC, equalizador IIR, dynamic EQ,
-  convolver, surround, reverb e outros), com presets e perfis por dispositivo.
-- **JamesDSP**: cartões de efeitos que abrem uma tela de detalhe com o liga/desliga de cada um, como no RootlessJamesDSP:
-  controle de saída (ganho e limitador), reforço de graves, equalizador de 15 bandas, compander multibanda, reverb,
-  alargamento estéreo, crossfeed, válvula, convolver, DDC, EQ gráfico (AutoEQ) e programação ao vivo (scripts EEL2, com console).
-  Presets nomeados (salvar, carregar, apagar) e exportar/importar todos os ajustes em JSON.
-- **AutoEQ pela rede**: no EQ gráfico do JamesDSP, o botão de busca pesquisa fones no banco do AutoEQ (repositório público do AutoEQ no GitHub; também aceita um servidor próprio do AutoEqApi), baixa a curva e a salva na pasta `GraphicEQ`, já selecionada.
-- **Presets de equalizador**: o ViPER traz presets prontos (Acústico, Rock, Pop, Jazz, Dance, Eletrônico, Hip-hop, Metal,
-  Latino, Piano, Loudness, Lounge e outros); o EQ de 15 bandas do JamesDSP tem a mesma lista em um menu.
-- **Taxa de processamento adaptativa**: no modo automático o app usa a taxa nativa do aparelho (44,1 kHz em básicos, 96 kHz ou mais
-  em aparelhos hi-res); também dá para escolher 44,1/48/96/192 kHz (com queda automática se o Android recusar). O status mostra
-  a taxa interna, a do mixer do sistema e o dispositivo de saída. Os efeitos do ViPER (inclusive surround de fone, LUFS e DDC) funcionam em qualquer taxa; o JamesDSP reamostra internamente para 44,1/48 kHz.
-- **Status (ⓘ)**: motores ligados, ordem da cadeia (JamesDSP→ViPER ou ViPER→JamesDSP), estado da captura, taxa e buffer,
-  Shizuku, lista dos apps processados e dos que bloqueiam a captura, e reiniciar a captura.
+- **ViPER**: same as the original ViPER4Android (volume, compressors, bass, clarity, DDC, IIR equalizer, dynamic EQ,
+  convolver, surround, reverb and more), with presets and per-device profiles.
+- **JamesDSP**: effect cards that open a detail screen with each effect's on/off switch, as in RootlessJamesDSP:
+  output control (gain and limiter), bass boost, 15-band equalizer, multiband compander, reverb,
+  stereo widening, crossfeed, tube, convolver, DDC, Graphic EQ (AutoEQ) and live programming (EEL2 scripts, with a console).
+  Named presets (save, load, delete) and export/import of all settings as JSON.
+- **Online AutoEQ**: in the JamesDSP Graphic EQ, the search button looks up headphones in the AutoEQ database (the public AutoEQ repository on GitHub; a self-hosted AutoEqApi server is also accepted), downloads the curve and saves it to the `GraphicEQ` folder, already selected.
+- **Equalizer presets**: ViPER ships with ready-made presets (Acoustic, Rock, Pop, Jazz, Dance, Electronic, Hip-hop, Metal,
+  Latin, Piano, Loudness, Lounge and others); the JamesDSP 15-band EQ has the same list in a menu.
+- **Adaptive processing rate**: in automatic mode the app uses the device's native rate (44.1 kHz on basic devices, 96 kHz or more
+  on hi-res devices); you can also choose 44.1/48/96/192 kHz (with automatic fallback if Android refuses). The status screen shows
+  the internal rate, the system mixer rate and the output device. ViPER effects (including headphone surround, LUFS and DDC) work at any rate; JamesDSP resamples internally to 44.1/48 kHz.
+- **Status (ⓘ)**: engines turned on, chain order (JamesDSP→ViPER or ViPER→JamesDSP), capture state, rate and buffer,
+  Shizuku, the list of processed apps and of those that block capture, and restart capture.
 
-## Atalhos (Configurações rápidas)
+## Shortcuts (Quick Settings)
 
-Há três blocos para adicionar ao painel de configurações rápidas: **James4Android** (liga/desliga ViPER e JamesDSP juntos),
-**ViPER** e **JamesDSP** (um motor cada). Se a captura de áudio não estiver ativa, o Android pede a permissão por uma notificação.
+There are three tiles you can add to the Quick Settings panel: **James4Android** (turns ViPER and JamesDSP on/off together),
+**ViPER** and **JamesDSP** (one engine each). If audio capture is not active, Android asks for the permission through a notification.
 
-## Idiomas
+## Languages
 
-Português (Brasil) e inglês, conforme o idioma do sistema. Qualquer outro idioma usa inglês.
+Portuguese (Brazil) and English, following the system language. Any other language uses English.
 
-## Pastas compartilhadas
+## Shared folders
 
-Os arquivos do usuário ficam em `Android/data/com.bn13br.james4android/files/` e **valem para os dois motores**:
+User files live in `Android/data/com.bn13br.james4android/files/` and **apply to both engines**:
 
-| Pasta       | Conteúdo                                   | Usada por                              |
+| Folder      | Contents                                   | Used by                                |
 |-------------|--------------------------------------------|----------------------------------------|
-| `DDC`       | arquivos `.vdc` (correção de fone)         | DDC do ViPER e DDC do JamesDSP         |
-| `Kernel`    | respostas ao impulso `.wav` / `.irs`       | convolver do ViPER e do JamesDSP       |
-| `GraphicEQ` | textos `GraphicEQ:` do AutoEQ              | EQ gráfico do JamesDSP                 |
-| `Liveprog`  | scripts `.eel`                             | programação ao vivo do JamesDSP        |
+| `DDC`       | `.vdc` files (headphone correction)        | ViPER DDC and JamesDSP DDC             |
+| `Kernel`    | impulse responses `.wav` / `.irs`          | ViPER and JamesDSP convolver           |
+| `GraphicEQ` | AutoEQ `GraphicEQ:` texts                  | JamesDSP Graphic EQ                    |
+| `Liveprog`  | `.eel` scripts                             | JamesDSP live programming              |
 
-Importar um arquivo em qualquer um dos motores (mantém o nome original) o deixa disponível no outro; também dá para copiar
-arquivos para essas pastas com um gerenciador de arquivos, e eles aparecem sozinhos na lista. Apagar um arquivo o apaga para os dois.
-O convolver do JamesDSP só lê WAV (PCM 8/16/24/32 bits ou float).
+Importing a file in either engine (it keeps its original name) makes it available in the other; you can also copy
+files into these folders with a file manager, and they show up in the list on their own. Deleting a file deletes it for both.
+The JamesDSP convolver only reads WAV (PCM 8/16/24/32-bit or float).
 
-## Limitações (do Android, não do app)
+## Limitations (from Android, not from the app)
 
-- Apps que proíbem a captura (Spotify, Chrome etc.) não podem ser processados.
-- Latência próxima do tamanho do buffer (padrão 2048 quadros ≈ 43 ms; ajustável em Status). Com os dois motores ligados, o uso de CPU soma.
-- A projeção de mídia precisa ser autorizada de novo se o sistema ou você a encerrar.
-- Dois apps de áudio sem root rodando ao mesmo tempo (por exemplo o RootlessJamesDSP oficial junto com este) não se
-  encadeiam: cada um captura o som original e toca a sua cópia. Por isso os dois motores estão no mesmo app.
-- Outros apps que usam `DynamicsProcessing` (como o Wavelet) conflitam com o silenciamento dos originais.
+- Apps that forbid capture (Spotify, Chrome etc.) cannot be processed.
+- Latency close to the buffer size (default 2048 frames ≈ 43 ms; adjustable in Status). With both engines on, CPU usage adds up.
+- Media projection must be authorized again if the system or you end it.
+- Two rootless audio apps running at the same time (for example the official RootlessJamesDSP together with this one) do not
+  chain: each one captures the original sound and plays its own copy. That is why both engines are in the same app.
+- Other apps that use `DynamicsProcessing` (such as Wavelet) conflict with muting the originals.
 
-## Compilar
+## Building
 
-Requisitos do projeto principal: AGP 9.4 / Gradle 9.7 / Kotlin 2.4 / JDK 21 / compileSdk 37 / NDK 28.2 / CMake 3.22 (somente arm64-v8a).
+Main project requirements: AGP 9.4 / Gradle 9.7 / Kotlin 2.4 / JDK 21 / compileSdk 37 / NDK 28.2 / CMake 3.22 (arm64-v8a only).
 
-- **GitHub Actions**: o workflow `Build James4Android APK` gera o APK de debug como artefato.
-- **No PC**: `./gradlew assembleDebug`.
-- **No celular (Code on the Go / AndroidIDE)**: use uma versão com ferramentas mais antigas, se o ambiente não aguentar estas
+- **GitHub Actions**: the `Build James4Android APK` workflow produces the debug APK as an artifact.
+- **On a PC**: `./gradlew assembleDebug`.
+- **On the phone (Code on the Go / AndroidIDE)**: use a version with older tooling if the environment cannot handle these
   (AGP 8.9 / Gradle 8.11 / Kotlin 2.2 / JDK 17 / compileSdk 36).
 
-Teste dos motores no PC (ViPER, JamesDSP e a cadeia), sem Android:
+Engine tests on a PC (ViPER, JamesDSP and the chain), without Android:
 
 ```
 cmake -S app/src/main/cpp -B /tmp/vt -DVIPER_HOST_TEST=ON && cmake --build /tmp/vt && /tmp/vt/viper_host_test
 ```
 
-## Créditos e licença
+## Credits and license
 
-- ViPER4Android FX, interface e organização do projeto: [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) e [ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE).
-- libjamesdsp e o método sem root: [timschneeb/RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP).
-- Integração do Shizuku: [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku).
+- ViPER4Android FX, interface and project organization: [likelikeslike/ViPER4Android](https://github.com/likelikeslike/ViPER4Android) and [ViPERFX_RE](https://github.com/likelikeslike/ViPERFX_RE).
+- libjamesdsp and the rootless method: [timschneeb/RootlessJamesDSP](https://github.com/timschneeb/RootlessJamesDSP).
+- Shizuku integration: [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku).
 
-O projeto mistura código GPL-3 e, portanto, também é distribuído sob a **GPL-3** (veja `LICENSE`).
+The project mixes GPL-3 code and is therefore also distributed under the **GPL-3** (see `LICENSE`).
 
-## Notificações
+## Notifications
 
-O app só mostra a notificação "Toque para iniciar" quando você aciona um atalho (tile) e o Android precisa da permissão de
-captura de tela. Ao ligar o celular ou abrir o app ele não notifica sozinho; a opção "Iniciar com o sistema" fica desligada
-por padrão.
+The app only shows the "Tap to start" notification when you use a tile and Android needs the screen-capture permission.
+When the phone boots or you open the app, it does not notify on its own; the "Start on boot" option is off by
+default.
