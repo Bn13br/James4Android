@@ -17,3 +17,6 @@ local.properties
 /apk
 keystore.b64
 SEGREDOS.txt
+apply-*.sh
+*-update.zip
+*-fix.zip
