@@ -5,6 +5,11 @@ ViPER4Android FX e JamesDSP no mesmo app, **sem root**. / ViPER4Android FX and J
 > 🤖 Este app foi desenvolvido por inteligência artificial e testado a longo prazo por pessoas.
 > *This app was developed by artificial intelligence and tested long-term by humans.*
 
+### Novidades da 1.1.0 / What's new in 1.1.0
+
+- **PT-BR:** os atalhos (tiles) das Configurações rápidas agora ligam os motores direto, com um toque. Não é mais preciso tocar em nenhuma notificação. O app também não mostra mais a notificação "toque para iniciar".
+- **EN:** the Quick Settings tiles now start the engines with a single tap. There is no notification to tap anymore, and the "tap to start" notification was removed.
+
 ### Principais recursos (PT-BR)
 
 - **Dois motores em um app**: cada um com tela, botão liga/desliga e presets próprios; podem rodar juntos, em ordem configurável.
