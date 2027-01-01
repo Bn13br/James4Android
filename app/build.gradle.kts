@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
@@ -16,13 +15,13 @@ val localProps =
 
 android {
     namespace = "com.llsl.viper4android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.bn13br.james4android"
         // Rootless capture needs the AudioPolicyService dump format of Android 12+ (API 31+)
         minSdk = 31
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 2
         versionName = "1.1.0"
 
@@ -39,8 +38,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            // Override with -PcmakeVersion=x.y.z if your SDK ships another CMake
-            version = (findProperty("cmakeVersion") as String?) ?: "3.22.1"
+            version = "3.22.1"
         }
     }
 
